@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { createHash } from 'crypto';
+import { loadConfig } from '../../config';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
-const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Blather';
+const roots = loadConfig().paths;
+const PROJECT_ROOT = roots.projectRoot;
+const OBSIDIAN_ROOT = roots.obsidianRoot;
 
 function sha256(content: string): string {
   return createHash('sha256').update(content).digest('hex');

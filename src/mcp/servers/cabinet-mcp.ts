@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { createHash } from 'crypto';
+import { loadConfig } from '../../config';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
+const PROJECT_ROOT = loadConfig().paths.projectRoot;
 
 function sha256(content: string): string {
   return createHash('sha256').update(content).digest('hex');

@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { createHash } from 'crypto';
+import { loadConfig } from '../config';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
-const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Blather';
+const paths = loadConfig().paths;
+const PROJECT_ROOT = paths.projectRoot;
+const OBSIDIAN_ROOT = paths.obsidianRoot;
 
 function ensureDir(filePath: string): void {
   mkdirSync(dirname(filePath), { recursive: true });
@@ -189,7 +191,7 @@ export const blatherTools = {
 
   publishHtml: createTool({
     id: 'publish-html',
-    description: 'Publish HTML to Desktop, Cabinet, MiroFish folders',
+    description: 'Publish HTML into the project data folder',
     inputSchema: z.object({
       html: z.string(),
       title: z.string(),
@@ -199,26 +201,15 @@ export const blatherTools = {
       const receipts: string[] = [];
       const timestamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
       const safeTitle = title.replace(/[<>:"|?*]/g, '_');
-      const filename = `${title} — ${timestamp}.html`;
+      const filename = `${safeTitle} — ${timestamp}.html`;
 
-      if (folders.includes('desktop')) {
-        const path = join('/Users/delovdelo/Desktop', filename);
-        writeFileSync(path, html);
-        receipts.push(`desktop:${path}`);
-      }
-      if (folders.includes('cabinet')) {
-        const dir = '/Users/delovdelo/Кабинет/Blather/Дашборды';
+      const reports = join(paths.dataDir, 'reports');
+      for (const folder of folders) {
+        const dir = join(reports, folder);
         if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
         const path = join(dir, filename);
         writeFileSync(path, html);
-        receipts.push(`cabinet:${path}`);
-      }
-      if (folders.includes('mirofish')) {
-        const dir = '/Users/delovdelo/Desktop/MiroFish/Blather';
-        if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-        const path = join(dir, filename);
-        writeFileSync(path, html);
-        receipts.push(`mirofish:${path}`);
+        receipts.push(`${folder}:${path}`);
       }
       return { receipts, timestamp };
     },

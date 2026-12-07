@@ -2,8 +2,9 @@ import { FastMCP } from '@prefecthq/fastmcp-ts/server';
 import { z } from 'zod';
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
+import { loadConfig } from '../../config';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
+const PROJECT_ROOT = loadConfig().paths.projectRoot;
 
 export const brandMcpServer = new FastMCP({
   name: 'blather-brand',
