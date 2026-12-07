@@ -73,7 +73,7 @@ jobs:
         run: bun run build
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-output
           path: |
@@ -101,7 +101,7 @@ jobs:
         run: bun run build:binary:linux
 
       - name: Upload Linux binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blather-linux
           path: dist/blather-linux
@@ -127,7 +127,7 @@ jobs:
         run: bun run build:binary:macos
 
       - name: Upload macOS binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blather-macos
           path: dist/blather-macos
