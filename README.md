@@ -17,15 +17,18 @@
 
 ## 🎯 Ключевые возможности
 
-- **🤖 4 агента**: Project, World, Memory, Login — готовые к работе агенты
-- **🔄 4 воркфлоу**: Создание проектов, запуск миров, сравнение, вход — end-to-end циклы
-- **🔌 5 MCP серверов**: Project, World, Memory, Cabinet, Brand — стандартный MCP протокол
-- **🔌 2 MCP клиента**: Neo4j, Graphiti — графовые базы памяти в песочнице
-- **🛠 12 локальных tools**: WSJF, Obsidian, HTML отчёты, Queue management и др.
-- **⚡ Code Mode**: Один tool call вместо 20+, экономия 99% токенов на сложных задачах
-- **💾 LibSQLStore**: SQLite персистентность с observability
-- **📦 Standalone binary**: `bun build --compile` → single binary
-- **📦 Инсталятор**: `bash install.sh` — автоустановка на Linux/macOS
+- **🧩 7 плагинов**: projects, worlds, memory, code-mode, brand, cabinet, login. Плагин подключает уже существующих агентов, воркфлоу и MCP и соблюдает порядок зависимостей
+- **🖥 Местный экран**: React и Vite, шесть страниц — Dashboard, Projects, Worlds, Memory, Code Mode, Settings. Это отдельный местный интерфейс, не сайт описания на GitHub Pages
+- **⌨️ Командная строка**: commander.js. Команды `init`, `dev`, `build`, `build:binary`, `install`, `codemode`, `doctor`, `plugin`, `project`, `world`. Часть команд пока только печатает следующий шаг
+- **🤖 4 агента**: Project, World, Memory, Login
+- **🔄 4 воркфлоу**: создание проектов, запуск миров, сравнение, вход
+- **🔌 5 MCP серверов**: Project, World, Memory, Cabinet, Brand
+- **🔌 2 MCP клиента**: Neo4j, Graphiti
+- **🛠 Локальные tools**: WSJF, Obsidian, HTML-отчёты, очередь
+- **⚡ Code Mode**: один вызов вместо длинной цепочки вызовов
+- **💾 LibSQLStore**: сохранение в SQLite
+- **📦 Отдельная программа**: сборка одной программой для Linux и для Mac с процессором Apple
+- **📦 Установщик**: `bash scripts/install.sh`
 
 ---
 
@@ -100,10 +103,13 @@ npm run dev              # Запуск dev сервера
 npm run dev:studio       # Запуск с Mastra Studio UI
 
 # Сборка
-npm run build            # TypeScript build
-npm run build:binary     # Бинарник для текущей ОС (bun)
-npm run build:binary:linux   # Linux x64 бинарник
-npm run build:binary:macos   # macOS x64 бинарник
+npm run build            # Проверка TypeScript, без отдельной команды mastra
+npm run build:binary     # Программа для текущей ОС (bun)
+npm run build:binary:linux   # Программа для Linux
+npm run build:binary:macos   # Программа для Mac с процессором Apple
+
+# Местный экран
+cd web && npm install && npm run dev
 
 # Тестирование
 npm run codemode:test    # Code Mode интеграционные тесты

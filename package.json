@@ -25,19 +25,17 @@
     "infaton"
   ],
   "author": "INFATON LLC (ООО «ИНФАТОН»)",
-  "license": "MIT",
-  "type": "module",
   "bin": {
     "blather": "./src/cli/index.ts"
   },
   "scripts": {
     "dev": "mastra dev",
     "dev:studio": "mastra dev --studio",
-    "build": "mastra build",
+    "build": "tsc --noEmit",
     "deploy": "mastra deploy",
     "build:binary": "bun build --compile --target=bun --outfile=dist/blather src/mastra.ts",
-    "build:binary:linux": "bun build --compile --target=linux-x64 --outfile=dist/blather-linux src/mastra.ts",
-    "build:binary:macos": "bun build --compile --target=macos-x64 --outfile=dist/blather-macos src/mastra.ts",
+    "build:binary:linux": "bun build --compile --target=bun-linux-x64 --outfile=dist/blather-linux src/mastra.ts",
+    "build:binary:macos": "bun build --compile --target=bun-darwin-arm64 --outfile=dist/blather-macos src/mastra.ts",
     "install:local": "bash scripts/install.sh",
     "test": "vitest run",
     "test:watch": "vitest",
