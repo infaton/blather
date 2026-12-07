@@ -1,3 +1,5 @@
+import { episodesForRun, rememberEpisode, searchEpisodes } from '../../local/memory';
+
 export interface GraphitiEpisode {
   id: string;
   projectId: string;
@@ -49,10 +51,16 @@ export class GraphitiMcpClient {
 
   async addEpisode(episode: Omit<GraphitiEpisode, 'id'>): Promise<GraphitiEpisode> {
     if (!this.connected) {
-      return {
-        id: `episode-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        ...episode,
-      } as GraphitiEpisode;
+      const stored = rememberEpisode({
+        projectId: episode.projectId,
+        runId: episode.runId,
+        replicaId: episode.replicaId,
+        round: episode.round,
+        role: episode.role,
+        content: episode.content,
+        tokens: episode.tokens,
+      });
+      return { ...episode, id: stored.id, timestamp: stored.createdAt };
     }
 
     const response = await fetch(`${this.baseUrl}/episodes`, {
@@ -73,23 +81,21 @@ export class GraphitiMcpClient {
 
   async searchEpisodes(projectId: string, query: string, limit = 10): Promise<GraphitiSearchResult[]> {
     if (!this.connected) {
-      return [
-        {
-          episode: {
-            id: 'mock-1',
-            projectId,
-            runId: 'run-mock',
-            replicaId: 'replica-1',
-            round: 1,
-            role: 'Analyst',
-            content: `Relevant content for: ${query}`,
-            tokens: 150,
-            timestamp: new Date().toISOString(),
-          } as GraphitiEpisode,
-          score: 0.92,
-          matchedContent: `Relevant content for: ${query}`,
+      return searchEpisodes(query).slice(0, limit).map((item) => ({
+        episode: {
+          id: item.episode.id,
+          projectId: item.episode.projectId,
+          runId: item.episode.runId,
+          replicaId: item.episode.replicaId,
+          round: item.episode.round,
+          role: item.episode.role,
+          content: item.episode.content,
+          tokens: item.episode.tokens,
+          timestamp: item.episode.createdAt,
         },
-      ];
+        score: item.score,
+        matchedContent: item.episode.content,
+      }));
     }
 
     const response = await fetch(`${this.baseUrl}/search`, {
@@ -110,16 +116,20 @@ export class GraphitiMcpClient {
 
   async getConversationGraph(runId: string, replicaId: string): Promise<GraphitiGraph> {
     if (!this.connected) {
+      const episodes = episodesForRun(runId, replicaId);
       return {
-        nodes: [
-          { id: '0', label: 'Analyst', type: 'role', properties: { round: 1 } },
-          { id: '1', label: 'Synthesizer', type: 'role', properties: { round: 2 } },
-          { id: '2', label: 'Critic', type: 'role', properties: { round: 3 } },
-        ],
-        edges: [
-          { from: '0', to: '1', type: 'responds_to', properties: { round: 2 } },
-          { from: '1', to: '2', type: 'critiques', properties: { round: 3 } },
-        ],
+        nodes: episodes.map((episode, index) => ({
+          id: String(index),
+          label: episode.role,
+          type: 'role',
+          properties: { round: episode.round },
+        })),
+        edges: episodes.slice(1).map((_, index) => ({
+          from: String(index),
+          to: String(index + 1),
+          type: 'responds_to',
+          properties: { round: episodes[index + 1].round },
+        })),
       };
     }
 
@@ -136,10 +146,12 @@ export class GraphitiMcpClient {
 
   async compareGraphs(runIdA: string, replicaIdA: string, runIdB: string, replicaIdB: string): Promise<any> {
     if (!this.connected) {
+      const runA = episodesForRun(runIdA, replicaIdA).length;
+      const runB = episodesForRun(runIdB, replicaIdB).length;
       return {
-        runA: { episodes: 45, nodes: 120, edges: 89 },
-        runB: { episodes: 47, nodes: 135, edges: 95 },
-        differences: { episodeCount: 2, nodeCount: 15, edgeCount: 6 },
+        runA: { episodes: runA },
+        runB: { episodes: runB },
+        differences: { episodeCount: runB - runA },
       };
     }
 

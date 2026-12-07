@@ -1,21 +1,23 @@
 import { Agent } from '@mastra/core/agent';
-import { openai } from '@ai-sdk/openai';
+import { localMastraModel } from '../local/mastra-model';
 
 export const memoryAgent = new Agent({
   id: 'memory-agent',
   name: 'memory-agent',
-  description: 'Manages BLATHER memory backends: Neo4j, Graphiti, comparison, verification',
-  model: openai('gpt-4o-2026-11-20'),
+  description: 'Keeps the local episode file. Neo4j and Graphiti stay off until a person turns them on.',
+  model: localMastraModel(),
   instructions: `
 You are the Memory Engineer for BLATHER.
 
+The only memory in this release is the local episode file. Neo4j and Graphiti are off. Never say they are connected.
+
 RESPONSIBILITIES:
-1. Manage memory backends: Neo4j Community, Graphiti
+1. Store and find episodes in the local file
 2. Store and retrieve episodes with full provenance
 3. Search memory by query, role, round, project
 4. Build and retrieve conversation graphs
-5. Compare memory backends (Neo4j vs Graphiti, or different configs)
-6. Verify backend connectivity and health
+5. Compare two local runs by the episodes that were actually stored
+6. Report Neo4j and Graphiti as off until a person connects them
 
 RULES:
 - Episodes have full provenance: projectId, runId, replicaId, round, role, tokens, timestamp

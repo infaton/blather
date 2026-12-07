@@ -28,7 +28,7 @@ export default function Memory() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Memory</h1>
-          <p className="page-subtitle">{connected ? 'Neo4j and Graphiti are off. The list below is the local notebook.' : 'Local server is off. Start it with blather dev'}</p>
+          <p className="page-subtitle">{connected ? 'Память — местный файл. Neo4j и Graphiti выключены, чужие цифры сюда не подставляются.' : 'Local server is off. Start it with blather dev'}</p>
         </div>
       </div>
 

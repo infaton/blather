@@ -1,5 +1,6 @@
 import { FastMCP } from '@prefecthq/fastmcp-ts/server';
 import { z } from 'zod';
+import { episodesForRun, loadEpisodes, rememberEpisode, searchEpisodes } from '../../local/memory';
 
 export const memoryMcpServer = new FastMCP({
   name: 'blather-memory',
@@ -22,14 +23,20 @@ memoryMcpServer.tool(
     }),
   },
   async (args: any) => {
-    // In real implementation, this would store to Neo4j via Graphiti
-    // For now, return success with mock ID
-    const episodeId = `episode-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    return { 
-      episodeId, 
-      stored: true, 
-      backend: 'neo4j-graphiti',
-      timestamp: new Date().toISOString() 
+    const episode = rememberEpisode({
+      projectId: args.projectId,
+      runId: args.runId,
+      replicaId: args.replicaId,
+      round: args.round,
+      role: args.role,
+      content: args.content,
+      tokens: args.tokens,
+    });
+    return {
+      episodeId: episode.id,
+      stored: true,
+      backend: 'local-file',
+      timestamp: episode.createdAt,
     };
   }
 );
@@ -47,29 +54,20 @@ memoryMcpServer.tool(
     }),
   },
   async (args: any) => {
-    // In real implementation, this would query Neo4j/Graphiti
-    // Return mock results for now
+    const found = searchEpisodes(args.query, process.cwd(), args.limit ?? 10)
+      .filter((item) => !args.roles || args.roles.includes(item.episode.role))
+      .filter((item) => !args.rounds || args.rounds.includes(item.episode.round));
     return {
-      results: [
-        {
-          episodeId: `episode-mock-1`,
-          role: 'Analyst',
-          round: 1,
-          content: `Relevant content for query: ${args.query}`,
-          similarity: 0.92,
-          timestamp: new Date().toISOString(),
-        },
-        {
-          episodeId: `episode-mock-2`,
-          role: 'Synthesizer',
-          round: 2,
-          content: `Synthesis related to: ${args.query}`,
-          similarity: 0.87,
-          timestamp: new Date().toISOString(),
-        },
-      ],
-      backend: 'neo4j-graphiti',
-      totalHits: 2,
+      results: found.map((item) => ({
+        episodeId: item.episode.id,
+        role: item.episode.role,
+        round: item.episode.round,
+        content: item.episode.content,
+        similarity: item.score,
+        timestamp: item.episode.createdAt,
+      })),
+      backend: 'local-file',
+      totalHits: found.length,
     };
   }
 );
@@ -84,22 +82,15 @@ memoryMcpServer.tool(
     }),
   },
   async (args: any) => {
-    // Mock graph data
+    const episodes = episodesForRun(args.runId, args.replicaId);
     return {
-      nodes: [
-        { id: 0, label: 'Analyst', type: 'role', round: 1 },
-        { id: 1, label: 'Synthesizer', type: 'role', round: 2 },
-        { id: 2, label: 'Critic', type: 'role', round: 3 },
-      ],
-      edges: [
-        { from: 0, to: 1, type: 'responds_to', round: 2 },
-        { from: 1, to: 2, type: 'critiques', round: 3 },
-      ],
+      nodes: episodes.map((episode, index) => ({ id: index, label: episode.role, type: 'role', round: episode.round })),
+      edges: episodes.slice(1).map((_, index) => ({ from: index, to: index + 1, type: 'responds_to', round: episodes[index + 1].round })),
       metadata: {
         runId: args.runId,
         replicaId: args.replicaId,
-        totalNodes: 3,
-        totalEdges: 2,
+        totalNodes: episodes.length,
+        totalEdges: Math.max(0, episodes.length - 1),
       },
     };
   }
@@ -113,11 +104,11 @@ memoryMcpServer.tool(
       backend: z.enum(['neo4j', 'graphiti', 'both']).default('both'),
     }),
   },
-  async (args: any) => {
-    // In real implementation, check actual connections
+  async () => {
     return {
-      neo4j: { status: 'connected', version: '5.15.0', database: 'blather' },
-      graphiti: { status: 'connected', version: '0.15.0' },
+      local: { status: 'on', episodes: loadEpisodes().length, file: '.blather/episodes.json' },
+      neo4j: { status: 'off' },
+      graphiti: { status: 'off' },
       checkedAt: new Date().toISOString(),
     };
   }
@@ -136,21 +127,14 @@ memoryMcpServer.tool(
     }),
   },
   async (args: any) => {
-    // Mock comparison
+    const runA = episodesForRun(args.runIdA, args.replicaIdA);
+    const runB = episodesForRun(args.runIdB, args.replicaIdB);
     return {
-      backendA: 'neo4j-community',
-      backendB: 'neo4j-graphiti',
-      runA: { episodes: 45, nodes: 120, edges: 89 },
-      runB: { episodes: 47, nodes: 135, edges: 95 },
-      differences: {
-        episodeCount: 2,
-        nodeCount: 15,
-        edgeCount: 6,
-      },
-      searchQuality: {
-        backendA: { hits: 8, relevance: 0.82 },
-        backendB: { hits: 12, relevance: 0.91 },
-      },
+      backendA: 'local-file',
+      backendB: 'local-file',
+      runA: { episodes: runA.length },
+      runB: { episodes: runB.length },
+      differences: { episodeCount: runB.length - runA.length },
       comparedAt: new Date().toISOString(),
     };
   }

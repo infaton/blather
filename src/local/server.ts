@@ -1,4 +1,9 @@
 import http from 'http';
+import { approve, askDoor, loadApprovals } from './approval';
+import { doorReport } from './doors';
+import { loadEpisodes } from './memory';
+import { probeModel } from './model';
+import { parseRoles, runTalk } from './talk';
 import {
   createProject,
   createWorld,
@@ -90,9 +95,52 @@ export function startLocalServer(options: ServerOptions = {}): Promise<http.Serv
         const state = loadState(root);
         send(res, 200, {
           episodes: state.episodes,
+          stored: loadEpisodes(root).length,
+          backend: 'local-file',
           neo4j: 'off',
           graphiti: 'off',
         });
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/model') {
+        send(res, 200, await probeModel());
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/doors') {
+        send(res, 200, doorReport());
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/approvals') {
+        send(res, 200, loadApprovals(root));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/doors/ask') {
+        const body = JSON.parse((await readBody(req)) || '{}') as { door?: string; kind?: 'read' | 'write' | 'money'; summary?: string };
+        send(res, 201, askDoor(String(body.door ?? ''), body.kind ?? 'read', String(body.summary ?? ''), root));
+        return;
+      }
+      const approvalMatch = url.pathname.match(/^\/api\/approvals\/([^/]+)\/yes$/);
+      if (req.method === 'POST' && approvalMatch) {
+        send(res, 200, approve(decodeURIComponent(approvalMatch[1]), root));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/talk') {
+        const body = JSON.parse((await readBody(req)) || '{}') as {
+          task?: string;
+          name?: string;
+          roles?: string;
+          rounds?: number;
+          replicas?: number;
+        };
+        const result = await runTalk({
+          task: String(body.task ?? ''),
+          name: body.name,
+          roles: body.roles ? parseRoles(body.roles) : undefined,
+          rounds: body.rounds,
+          replicas: body.replicas,
+          root,
+        });
+        send(res, 200, result);
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/plugins') {
@@ -114,6 +162,7 @@ export function startLocalServer(options: ServerOptions = {}): Promise<http.Serv
           database: 'file:.blather/data/blather-memory.db',
           neo4j: 'off',
           graphiti: 'off',
+          memory: 'local-file',
           studio: 'not-included',
         });
         return;

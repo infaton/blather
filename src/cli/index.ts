@@ -4,6 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import { Command } from 'commander';
 import pkg from '../../package.json' with { type: 'json' };
+import { approve, askDoor, loadApprovals } from '../local/approval';
+import { doorReport } from '../local/doors';
+import { probeModel } from '../local/model';
+import { parseRoles, runTalk } from '../local/talk';
 import {
   createProject,
   createWorld,
@@ -171,13 +175,15 @@ program
 
 program
   .command('world')
-  .description('List or plan world runs in the local notebook')
-  .argument('<action>', 'list or create')
+  .description('List, plan, or run a talk in the local notebook')
+  .argument('<action>', 'list, create, or run')
   .argument('[name]', 'World name')
   .option('-p, --project <name>', 'Project name', '')
   .option('--replicas <n>', 'Replicas', '1')
   .option('--rounds <n>', 'Rounds', '1')
-  .action((action: string, name: string | undefined, options: { project: string; replicas: string; rounds: string }) => {
+  .option('--task <text>', 'What the client asked', '')
+  .option('--roles <list>', 'Name:goal pairs, separated by semicolon', '')
+  .action(async (action: string, name: string | undefined, options: { project: string; replicas: string; rounds: string; task: string; roles: string }) => {
     try {
       if (action === 'list') {
         const worlds = loadState().worlds;
@@ -190,10 +196,95 @@ program
         console.log(`Planned ${world.name} (${world.id})`);
         return;
       }
-      die(new Error('Use list or create'));
+      if (action === 'run') {
+        const result = await runTalk({
+          task: options.task || name || '',
+          name: name || undefined,
+          roles: options.roles ? parseRoles(options.roles) : undefined,
+          rounds: Number(options.rounds),
+          replicas: Number(options.replicas),
+        });
+        console.log(`Talk ${result.runId}`);
+        result.replies.forEach((reply) => {
+          console.log(`\n${reply.role} (копия ${reply.replica}, круг ${reply.round})`);
+          console.log(reply.content);
+        });
+        return;
+      }
+      die(new Error('Use list, create, or run'));
     } catch (error) {
       die(error);
     }
+  });
+
+program
+  .command('door')
+  .description('See the three doors, or ask one of them. Writes wait for a person.')
+  .argument('<action>', 'list or ask')
+  .option('--door <id>', 'chatmcp, indevra, or eventcode', 'chatmcp')
+  .option('--kind <kind>', 'read, write, or money', 'read')
+  .option('--text <text>', 'What to do', '')
+  .action((action: string, options: { door: string; kind: 'read' | 'write' | 'money'; text: string }) => {
+    try {
+      if (action === 'list') {
+        doorReport().forEach((door) => {
+          const where = door.present ? 'папка на месте' : door.configured ? 'папка не найдена' : 'путь не задан';
+          console.log(`${door.title}  ${where}  запись закрыта`);
+          console.log(`  ${door.forWhom}`);
+        });
+        return;
+      }
+      if (action === 'ask') {
+        const item = askDoor(options.door, options.kind, options.text);
+        console.log(`${item.id}  ${item.door}  ${item.kind}  ${item.status}  отправлено: нет`);
+        console.log(item.summary);
+        return;
+      }
+      die(new Error('Use list or ask'));
+    } catch (error) {
+      die(error);
+    }
+  });
+
+program
+  .command('approve')
+  .description('List decisions or let a person say yes. Yes does not send anything.')
+  .argument('<action>', 'list or yes')
+  .argument('[id]', 'Approval id')
+  .action((action: string, id: string | undefined) => {
+    try {
+      if (action === 'list') {
+        const items = loadApprovals();
+        if (items.length === 0) console.log('Решений пока нет.');
+        items.forEach((item) => console.log(`${item.id}  ${item.door}  ${item.kind}  ${item.status}  отправлено: нет`));
+        return;
+      }
+      if (action === 'yes') {
+        if (!id) die(new Error('Approval id is required'));
+        const item = approve(id);
+        console.log(`${item.id}  ${item.status}  отправлено: нет. В 1С и в деньги это не ушло.`);
+        return;
+      }
+      die(new Error('Use list or yes'));
+    } catch (error) {
+      die(error);
+    }
+  });
+
+program
+  .command('kit')
+  .description('Check the local model, the three doors, and the local memory')
+  .action(async () => {
+    const model = await probeModel();
+    console.log(`Модель: ${model.ok ? 'отвечает' : 'не отвечает'}  ${model.model}`);
+    console.log(`Адрес: ${model.baseURL}`);
+    if (!model.ok) console.log(model.detail);
+    doorReport().forEach((door) => {
+      console.log(`${door.title}: ${door.present ? 'на месте' : 'не подключена'}, запись закрыта`);
+    });
+    console.log(`Память: местный файл, записей ${loadState().episodes.length}. Neo4j и Graphiti выключены.`);
+    const waiting = loadApprovals().filter((item) => item.status === 'pending').length;
+    console.log(`Ждут слова человека: ${waiting}`);
   });
 
 program

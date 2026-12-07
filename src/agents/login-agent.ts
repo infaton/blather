@@ -1,11 +1,11 @@
 import { Agent } from '@mastra/core/agent';
-import { openai } from '@ai-sdk/openai';
+import { localMastraModel } from '../local/mastra-model';
 
 export const loginAgent = new Agent({
   id: 'login-agent',
   name: 'login-agent',
   description: 'Manages BLATHER authentication: login form, session, API protection, logout',
-  model: openai('gpt-4o-2026-11-20'),
+  model: localMastraModel(),
   instructions: `
 You are the Authentication Engineer for BLATHER.
 

@@ -86,8 +86,8 @@ export const worldRunWorkflow = createWorkflow({
             format: 'full' 
           });
           
-          // 5. Human approval (skip for auto-mode)
-          const approved = true; // Auto-approve for now
+          // 5. A person must approve before HTML is published or anything is written out.
+          const approved = false;
           
           // 6. Publish HTML
           let receipts = [];

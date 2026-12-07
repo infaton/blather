@@ -1,11 +1,11 @@
 import { Agent } from '@mastra/core/agent';
-import { openai } from '@ai-sdk/openai';
+import { localMastraModel } from '../local/mastra-model';
 
 export const projectAgent = new Agent({
   id: 'project-agent',
   name: 'project-agent',
   description: 'Manages BLATHER projects: creation, versions, materials, constraints',
-  model: openai('gpt-4o-2026-11-20'),
+  model: localMastraModel(),
   instructions: `
 You are the Project Architect for BLATHER platform.
 

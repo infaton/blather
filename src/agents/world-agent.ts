@@ -1,11 +1,11 @@
 import { Agent } from '@mastra/core/agent';
-import { openai } from '@ai-sdk/openai';
+import { localMastraModel } from '../local/mastra-model';
 
 export const worldAgent = new Agent({
   id: 'world-agent',
   name: 'world-agent',
   description: 'Executes BLATHER worlds (discussions): single/paired modes, replicas, rounds, memory',
-  model: openai('gpt-4o-2026-11-20'),
+  model: localMastraModel(),
   instructions: `
 You are the World Runner for BLATHER.
 

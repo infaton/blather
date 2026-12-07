@@ -30,7 +30,7 @@ export const comparisonWorkflow = createWorkflow({
           let comparison;
           
           if ($input.type === 'runs') {
-            comparison = { type: 'runs', idA: $input.idA, idB: $input.idB, status: 'mock' };
+            comparison = { type: 'runs', idA: $input.idA, idB: $input.idB, status: 'not-run' };
           } else if ($input.type === 'cases') {
             comparison = await blather.tools.cabinet.compareCases({
               caseIdA: $input.idA,

@@ -183,6 +183,27 @@ export function setPluginEnabled(name: string, enabled: boolean, root = process.
   return plugin;
 }
 
+export function addNotebookEpisode(title: string, root = process.cwd()): LocalEpisode {
+  const state = loadState(root);
+  const episode: LocalEpisode = {
+    id: crypto.randomUUID(),
+    title: title.trim().slice(0, 180) || 'Episode',
+    createdAt: new Date().toISOString(),
+  };
+  state.episodes.unshift(episode);
+  remember(state, 'memory', episode.title);
+  saveState(state, root);
+  return episode;
+}
+
+export function setWorldStatus(id: string, status: string, root = process.cwd()): void {
+  const state = loadState(root);
+  const world = state.worlds.find((item) => item.id === id);
+  if (!world) return;
+  world.status = status;
+  saveState(state, root);
+}
+
 export function recordCodeRun(title: string, root = process.cwd()): LocalCodeRun {
   const state = loadState(root);
   const run: LocalCodeRun = {

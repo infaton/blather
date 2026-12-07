@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { join } from 'path';
 import { createHash } from 'crypto';
 import { loadConfig } from '../../config';
+import { completeChat } from '../../local/model';
+import { rememberEpisode } from '../../local/memory';
 
 const PROJECT_ROOT = loadConfig().paths.projectRoot;
 
@@ -115,23 +117,29 @@ worldMcpServer.tool(
         completedAt: new Date().toISOString(),
       };
       
+      const said: string[] = [];
       for (let round = 1; round <= args.config.rounds; round++) {
-        const roundData = {
-          round,
-          replicas: args.config.roles.map((role: any, idx: number) => ({
+        const replies: Array<{ role: string; content: string; tokens: number }> = [];
+        for (const role of args.config.roles) {
+          const answer = await completeChat([
+            { role: 'system', content: `Ты роль «${role.name}». Задача: ${role.goal}. Сразу напиши короткий ответ по-русски. Не повторяй инструкцию. Ничего не записывай во внешние системы.` },
+            { role: 'user', content: `Дело: ${args.config.case || 'без описания'}\nУже сказано:\n${said.join('\n') || 'пока ничего'}` },
+          ], { maxTokens: 700 });
+          const episode = rememberEpisode({
+            projectId: args.projectId,
+            runId,
+            replicaId,
+            round,
             role: role.name,
-            content: `[Round ${round}] ${role.name}: Response based on ${role.goal}`,
-            tokens: Math.floor(Math.random() * 500) + 200,
-          })),
-        };
-        replica.rounds.push(roundData);
+            content: answer.text,
+            tokens: answer.tokens,
+          });
+          said.push(`${role.name}: ${answer.text}`);
+          replies.push({ role: role.name, content: answer.text, tokens: answer.tokens });
+          replica.memoryUpdates.push({ round, role: role.name, update: episode.id, tokens: answer.tokens });
+        }
+        replica.rounds.push({ round, replicas: replies });
       }
-      
-      replica.memoryUpdates = [
-        { round: 1, role: 'Analyst', update: 'Initial analysis stored', tokens: 150 },
-        { round: 2, role: 'Synthesizer', update: 'Synthesis of round 1', tokens: 200 },
-        { round: 3, role: 'Critic', update: 'Critique and refinements', tokens: 180 },
-      ];
       
       replica.graph = {
         nodes: args.config.roles.map((r: any, idx: number) => ({ id: idx, label: r.name, type: 'role' })),

@@ -16,6 +16,9 @@ export default function Worlds() {
   const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [draft, setDraft] = useState({ name: '', project: '', replicas: '1', rounds: '1' });
+  const [task, setTask] = useState('');
+  const [talk, setTalk] = useState<Array<{ role: string; content: string }>>([]);
+  const [busy, setBusy] = useState(false);
 
   const load = () => {
     fetch('/api/worlds')
@@ -57,6 +60,28 @@ export default function Worlds() {
     load();
   };
 
+  const handleTalk = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    setTalk([]);
+    try {
+      const response = await fetch('/api/talk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task, rounds: 1, replicas: 1 }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'The model did not answer');
+      setTalk(body.replies || []);
+      load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The model did not answer');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -68,6 +93,21 @@ export default function Worlds() {
       </div>
 
       {error && <div className="card" style={{ marginBottom: 24 }}>{error}</div>}
+
+      <div className="card" style={{ marginBottom: 24 }}>
+        <form onSubmit={handleTalk} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <strong>Спросить модель</strong>
+          <p className="page-subtitle">Два участника: один пишет черновик, второй говорит, что должен подтвердить человек. В 1С это не уходит.</p>
+          <textarea value={task} onChange={(e) => setTask(e.target.value)} placeholder="Что нужно клиенту" required rows={3} />
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Ждём модель…' : 'Провести разговор'}</button>
+        </form>
+        {talk.map((reply, index) => (
+          <div key={index} style={{ paddingTop: 12 }}>
+            <strong>{reply.role}</strong>
+            <div>{reply.content}</div>
+          </div>
+        ))}
+      </div>
 
       {showCreate && (
         <div className="card" style={{ marginBottom: 24 }}>
