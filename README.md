@@ -18,8 +18,8 @@
 ## 🎯 Ключевые возможности
 
 - **🧩 7 плагинов**: projects, worlds, memory, code-mode, brand, cabinet, login. Плагин подключает уже существующих агентов, воркфлоу и MCP и соблюдает порядок зависимостей
-- **🖥 Местный экран**: React и Vite, шесть страниц — Dashboard, Projects, Worlds, Memory, Code Mode, Settings. Это отдельный местный интерфейс, не сайт описания на GitHub Pages
-- **⌨️ Командная строка**: commander.js. Команды `init`, `dev`, `build`, `build:binary`, `install`, `codemode`, `doctor`, `plugin`, `project`, `world`. Часть команд пока только печатает следующий шаг
+- **🖥 Местный экран**: React и Vite, шесть страниц — Dashboard, Projects, Worlds, Memory, Code Mode, Settings. Цифры берутся из местной тетради, пока `blather dev` слушает 127.0.0.1:3000. Это не сайт описания на GitHub Pages
+- **⌨️ Командная строка**: commander.js. `init` создаёт местную тетрадь, `project` и `world` записывают в неё, `plugin` включает и выключает встроенные плагины, `dev` поднимает местный адрес для экрана, `build` проверяет TypeScript, `build:binary` собирает программу через bun. Облачный выпуск в этой версии не делается
 - **🤖 4 агента**: Project, World, Memory, Login
 - **🔄 4 воркфлоу**: создание проектов, запуск миров, сравнение, вход
 - **🔌 5 MCP серверов**: Project, World, Memory, Cabinet, Brand
@@ -99,8 +99,8 @@ npm run install:local   # Запуск инсталятора
 
 ```bash
 # Разработка
-npm run dev              # Запуск dev сервера
-npm run dev:studio       # Запуск с Mastra Studio UI
+npm run dev              # Местный адрес http://127.0.0.1:3000 для экрана
+npm run dev:studio       # Тот же адрес. Mastra Studio в эту версию не входит
 
 # Сборка
 npm run build            # Проверка TypeScript, без отдельной команды mastra
@@ -115,9 +115,9 @@ cd web && npm install && npm run dev
 npm run codemode:test    # Code Mode интеграционные тесты
 npm run test             # Unit тесты
 
-# Деплой
-npm run deploy           # Deploy на Cloudflare Workers
+# Установка на эту машину
 npm run install:local    # Локальная установка через инсталятор
+npm run deploy           # Отказывается: облачный выпуск в эту версию не входит
 ```
 
 ---

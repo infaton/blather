@@ -1,10 +1,16 @@
 #!/usr/bin/env node
+import { spawn } from 'child_process';
+import fs from 'fs';
+import path from 'path';
 import { Command } from 'commander';
 import pkg from '../../package.json' with { type: 'json' };
-import { loadConfig } from '../config';
-import { mastra } from '../mastra';
-import { createCodeModeTool } from '../integrations/codemode';
-import { blatherTools } from '../tools/blather-tools';
+import {
+  createProject,
+  createWorld,
+  initProject,
+  loadState,
+  setPluginEnabled,
+} from '../local/store';
 
 const program = new Command();
 
@@ -14,168 +20,241 @@ program
   .version(pkg.version)
   .option('-c, --config <path>', 'Config file path', '/etc/blather/config.yaml');
 
+function die(error: unknown): never {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
+
+function run(command: string, args: string[]): Promise<number> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: 'inherit', cwd: process.cwd() });
+    child.on('error', (error) => {
+      console.error(error.message);
+      resolve(127);
+    });
+    child.on('close', (code) => resolve(code ?? 1));
+  });
+}
+
 program
   .command('init')
-  .description('Initialize a new BLATHER project')
+  .description('Create the local project folders and an empty notebook')
   .option('-d, --dir <path>', 'Project directory', process.cwd())
-  .action(async (options) => {
-    console.log(`Initializing BLATHER project in ${options.dir}...`);
-    // TODO: Create project structure
-    console.log('✓ Project initialized');
+  .action((options: { dir: string }) => {
+    const created = initProject(options.dir);
+    console.log(`BLATHER notebook is ready in ${options.dir}`);
+    if (created.length === 0) console.log('Already initialized');
+    else created.forEach((item) => console.log(`  created ${item}`));
   });
 
 program
   .command('dev')
-  .description('Start development server')
-  .option('--studio', 'Start with Mastra Studio UI')
-  .action(async (options) => {
-    console.log('Starting BLATHER dev server...');
+  .description('Start the local API for the screen')
+  .option('--studio', 'Note about Mastra Studio')
+  .option('-p, --port <port>', 'Port', '3000')
+  .action(async (options: { studio?: boolean; port: string }) => {
     if (options.studio) {
-      console.log('Mastra Studio UI enabled');
+      console.log('Mastra Studio is not included in this release.');
+      console.log('Open the screen with: cd web && npm install && npm run dev');
     }
-    // The actual dev server is started via `mastra dev`
-    console.log('Run: npx mastra dev' + (options.studio ? ' --studio' : ''));
+    const { startLocalServer } = await import('../local/server');
+    const port = Number(options.port);
+    try {
+      const server = await startLocalServer({ port, host: '127.0.0.1' });
+      const address = server.address();
+      const actual = address && typeof address === 'object' ? address.port : port;
+      console.log(`BLATHER is listening on http://127.0.0.1:${actual}`);
+      console.log('The screen reads this address. Stop with Ctrl+C.');
+    } catch (error) {
+      die(error);
+    }
   });
 
 program
   .command('build')
-  .description('Build TypeScript')
+  .description('Check TypeScript')
   .action(async () => {
-    console.log('Building BLATHER...');
-    // Actual build via `mastra build` or `tsc`
-    console.log('Run: npx tsc --noEmit');
+    const local = path.join(process.cwd(), 'node_modules', '.bin', 'tsc');
+    const code = fs.existsSync(local)
+      ? await run(local, ['--noEmit'])
+      : await run('npx', ['tsc', '--noEmit']);
+    process.exit(code);
   });
 
 program
   .command('build:binary')
-  .description('Build standalone binary')
-  .option('--target <target>', 'Target platform (linux-x64, macos-x64, bun)', 'bun')
-  .action(async (options) => {
-    console.log(`Building binary for ${options.target}...`);
-    console.log('Run: bun build --compile --target=' + options.target + ' --outfile=dist/blather src/mastra.ts');
+  .description('Build a standalone program with bun')
+  .option('--target <target>', 'linux-x64, macos-arm64, or bun', 'bun')
+  .action(async (options: { target: string }) => {
+    const targets: Record<string, { target: string; outfile: string }> = {
+      bun: { target: 'bun', outfile: 'dist/blather' },
+      'linux-x64': { target: 'bun-linux-x64', outfile: 'dist/blather-linux' },
+      linux: { target: 'bun-linux-x64', outfile: 'dist/blather-linux' },
+      'macos-arm64': { target: 'bun-darwin-arm64', outfile: 'dist/blather-macos' },
+      macos: { target: 'bun-darwin-arm64', outfile: 'dist/blather-macos' },
+    };
+    const chosen = targets[options.target];
+    if (!chosen) {
+      die(new Error(`Unknown target ${options.target}. Use linux-x64, macos-arm64, or bun.`));
+    }
+    fs.mkdirSync(path.dirname(chosen.outfile), { recursive: true });
+    const code = await run('bun', [
+      'build',
+      '--compile',
+      `--target=${chosen.target}`,
+      `--outfile=${chosen.outfile}`,
+      'src/mastra.ts',
+    ]);
+    process.exit(code);
   });
 
 program
   .command('install')
-  .description('Run local installer')
+  .description('Run the local installer')
   .action(async () => {
-    console.log('Running installer...');
-    // Run install.sh
-    const { spawn } = await import('child_process');
-    const installer = spawn('bash', ['scripts/install.sh'], { stdio: 'inherit', cwd: process.cwd() });
-    installer.on('close', (code) => process.exit(code || 0));
+    const code = await run('bash', ['scripts/install.sh']);
+    process.exit(code);
   });
 
 program
   .command('codemode')
-  .description('Run Code Mode interactively')
+  .description('Run Code Mode')
   .argument('[code]', 'TypeScript code to execute')
   .option('-f, --file <path>', 'Read code from file')
-  .option('--timeout <ms>', 'Timeout in ms', '60000')
-  .action(async (code, options) => {
-    const config = loadConfig();
-    const codemodeTool = createCodeModeTool({
-      mcpServers: {
-        project: (mastra as any).mcpServers?.project,
-        world: (mastra as any).mcpServers?.world,
-        memory: (mastra as any).mcpServers?.memory,
-        cabinet: (mastra as any).mcpServers?.cabinet,
-        brand: (mastra as any).mcpServers?.brand,
-      },
-      getMcpClients: async () => ({
-        neo4j: (mastra as any).mcpClients?.neo4j,
-        graphiti: (mastra as any).mcpClients?.graphiti,
-      }),
-      localTools: blatherTools,
-    });
-
+  .action(async (code: string | undefined, options: { file?: string }) => {
     let codeToRun = code;
-    if (options.file) {
-      const fs = await import('fs');
-      codeToRun = fs.readFileSync(options.file, 'utf-8');
-    }
-
+    if (options.file) codeToRun = fs.readFileSync(options.file, 'utf-8');
     if (!codeToRun) {
       console.log('Enter TypeScript code (Ctrl+D to execute):');
-      const stdin = process.stdin;
-      stdin.setEncoding('utf-8');
       let input = '';
-      for await (const chunk of stdin) {
-        input += chunk;
-      }
+      for await (const chunk of process.stdin) input += chunk;
       codeToRun = input.trim();
     }
+    if (!codeToRun) die(new Error('No code provided'));
+    const { runCodeMode } = await import('../local/run-code');
+    const { recordCodeRun } = await import('../local/store');
+    const result = await runCodeMode(codeToRun);
+    recordCodeRun(codeToRun.split('\n')[0] ?? 'Code Mode run');
+    console.log(JSON.stringify(result, null, 2));
+  });
 
-    if (!codeToRun) {
-      console.error('No code provided');
-      process.exit(1);
+program
+  .command('project')
+  .description('List or create projects in the local notebook')
+  .argument('<action>', 'list, create, or show')
+  .argument('[name]', 'Project name')
+  .option('-d, --description <text>', 'Description', '')
+  .action((action: string, name: string | undefined, options: { description: string }) => {
+    try {
+      if (action === 'list') {
+        const projects = loadState().projects;
+        if (projects.length === 0) console.log('No projects yet. Create one with: blather project create "Name"');
+        else projects.forEach((item) => console.log(`${item.id}  ${item.status}  ${item.name}`));
+        return;
+      }
+      if (action === 'create') {
+        const project = createProject(name ?? '', options.description);
+        console.log(`Created ${project.name} (${project.id})`);
+        return;
+      }
+      if (action === 'show') {
+        const project = loadState().projects.find((item) => item.name === name || item.id === name);
+        if (!project) die(new Error(`Project not found: ${name ?? ''}`));
+        console.log(JSON.stringify(project, null, 2));
+        return;
+      }
+      die(new Error('Use list, create, or show'));
+    } catch (error) {
+      die(error);
     }
+  });
 
-    console.log('Executing Code Mode...');
-    if (!codemodeTool.execute) {
-      console.error('Code Mode tool not properly initialized');
-      process.exit(1);
+program
+  .command('world')
+  .description('List or plan world runs in the local notebook')
+  .argument('<action>', 'list or create')
+  .argument('[name]', 'World name')
+  .option('-p, --project <name>', 'Project name', '')
+  .option('--replicas <n>', 'Replicas', '1')
+  .option('--rounds <n>', 'Rounds', '1')
+  .action((action: string, name: string | undefined, options: { project: string; replicas: string; rounds: string }) => {
+    try {
+      if (action === 'list') {
+        const worlds = loadState().worlds;
+        if (worlds.length === 0) console.log('No world runs yet. Plan one with: blather world create "Name"');
+        else worlds.forEach((item) => console.log(`${item.id}  ${item.status}  ${item.name}`));
+        return;
+      }
+      if (action === 'create') {
+        const world = createWorld(name ?? '', options.project, Number(options.replicas), Number(options.rounds));
+        console.log(`Planned ${world.name} (${world.id})`);
+        return;
+      }
+      die(new Error('Use list or create'));
+    } catch (error) {
+      die(error);
     }
-    const result = await codemodeTool.execute({ code: codeToRun });
-    console.log('Result:', JSON.stringify(result, null, 2));
   });
 
 program
-  .command('project <action>')
-  .description('Manage projects')
-  .action(async (action) => {
-    console.log(`Project action: ${action}`);
-    // TODO: Implement project CRUD
-  });
-
-program
-  .command('world <action>')
-  .description('Manage world runs')
-  .action(async (action) => {
-    console.log(`World action: ${action}`);
-    // TODO: Implement world CRUD
-  });
-
-program
-  .command('plugin <action>')
-  .description('Manage plugins')
+  .command('plugin')
+  .description('List or switch built-in plugins')
+  .argument('<action>', 'list, enable, or disable')
   .argument('[name]', 'Plugin name')
-  .action(async (action, name) => {
-    console.log(`Plugin ${action}: ${name || 'all'}`);
-    // TODO: Implement plugin management
+  .action((action: string, name: string | undefined) => {
+    try {
+      if (action === 'list') {
+        loadState().plugins.forEach((item) => console.log(`${item.enabled ? 'on ' : 'off'}  ${item.name}`));
+        return;
+      }
+      if (action === 'enable' || action === 'disable') {
+        if (!name) die(new Error('Plugin name is required'));
+        const plugin = setPluginEnabled(name, action === 'enable');
+        console.log(`${plugin.enabled ? 'Enabled' : 'Disabled'} ${plugin.name}`);
+        return;
+      }
+      die(new Error('Use list, enable, or disable'));
+    } catch (error) {
+      die(error);
+    }
   });
 
 program
   .command('doctor')
-  .description('Check system health')
+  .description('Check the local notebook and the database')
   .action(async () => {
-    console.log('🏥 BLATHER Health Check\n');
-    
-    // Check config
+    let failed = false;
+    console.log('BLATHER health check');
     try {
+      const { loadConfig } = await import('../config');
       const config = loadConfig();
-      console.log('✓ Config loaded');
-      console.log(`  Project root: ${config.paths.projectRoot}`);
-      console.log(`  Database: ${config.database.url}`);
-    } catch (e) {
-      console.log('✗ Config error:', (e as Error).message);
+      console.log(`Config loaded. Project root: ${config.paths.projectRoot}`);
+      console.log(`Database: ${config.database.url}`);
+    } catch (error) {
+      failed = true;
+      console.log(`Config error: ${error instanceof Error ? error.message : error}`);
     }
-
-    // Check database
     try {
-      const db = (mastra as any).storage;
-      console.log('✓ Database connected');
-    } catch (e) {
-      console.log('✗ Database error:', (e as Error).message);
+      await import('../mastra');
+      console.log('Database store opened');
+    } catch (error) {
+      failed = true;
+      console.log(`Database error: ${error instanceof Error ? error.message : error}`);
     }
-
-    // Check plugins
-    console.log('✓ Plugins loaded: projects, worlds, memory, code-mode, brand, cabinet, login');
-
-    console.log('\n✅ All checks passed');
+    const plugins = loadState().plugins;
+    console.log(`Plugins recorded: ${plugins.filter((item) => item.enabled).length} on, ${plugins.filter((item) => !item.enabled).length} off`);
+    plugins.forEach((item) => console.log(`  ${item.enabled ? 'on ' : 'off'}  ${item.name}`));
+    if (failed) process.exit(1);
   });
 
-program.parseAsync(process.argv).catch((err) => {
-  console.error('Error:', err.message);
-  process.exit(1);
+program
+  .command('deploy')
+  .description('Cloud deploy is not part of this release')
+  .action(() => {
+    console.error('This release does not deploy to Cloudflare. Keep the program on this machine.');
+    process.exit(1);
+  });
+
+program.parseAsync(process.argv).catch((error) => {
+  die(error);
 });

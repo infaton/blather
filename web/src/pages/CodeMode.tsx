@@ -50,6 +50,7 @@ return { project, wsjf, report: report.html.length };`);
         body: JSON.stringify({ code }),
       });
       const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Code Mode failed');
       const formatted = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
       setOutput(formatted);
       setHistory([{ code, output: formatted, timestamp: new Date().toLocaleTimeString() }, ...history.slice(0, 9)]);

@@ -1,11 +1,20 @@
-// React is automatically available in JSX
+import { useEffect, useState } from 'react';
 
 export default function Settings() {
+  const [status, setStatus] = useState<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    fetch('/api/status')
+      .then((response) => response.json())
+      .then((body) => setStatus(body))
+      .catch(() => setStatus(null));
+  }, []);
+
   return (
     <div>
       <div className="page-header">
         <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle">Configure BLATHER platform</p>
+        <p className="page-subtitle">{status ? 'Read from the local server. This screen does not write system settings.' : 'Local server is off. Start it with blather dev'}</p>
       </div>
 
       <div className="card" style={{ maxWidth: 800 }}>
@@ -35,7 +44,7 @@ export default function Settings() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div>
             <label style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>Database URL</label>
-            <input defaultValue="file:/var/lib/blather/blather-memory.db" />
+            <input readOnly value={status?.database ?? '.blather/data/blather-memory.db'} />
           </div>
           <div>
             <label style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>Database ID</label>
@@ -101,18 +110,12 @@ export default function Settings() {
       <div className="card" style={{ maxWidth: 800, marginTop: 24 }}>
         <h3 style={{ marginBottom: 20, fontSize: 16, fontWeight: 600 }}>Paths</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
-          <input placeholder="Project Root" defaultValue="/var/lib/blather" />
-          <input placeholder="Obsidian Root" defaultValue="/var/lib/blather/obsidian" />
-          <input placeholder="Data Dir" defaultValue="/var/lib/blather" />
-          <input placeholder="Log Dir" defaultValue="/var/log/blather" />
-          <input placeholder="Config Dir" defaultValue="/etc/blather" />
+          <input readOnly value={status?.root ?? 'project folder'} />
+          <input readOnly value={status?.stateFile ?? '.blather/state.json'} />
         </div>
       </div>
 
-      <div style={{ marginTop: 24, display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-        <button className="btn btn-secondary">Cancel</button>
-        <button className="btn btn-primary">Save Settings</button>
-      </div>
+      <p className="page-subtitle" style={{ marginTop: 24 }}>Neo4j and Graphiti stay off until you turn them on outside this screen. Saving from here would pretend a change that is not written.</p>
     </div>
   );
 }

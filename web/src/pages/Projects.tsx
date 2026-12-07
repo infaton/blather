@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Project {
   id: string;
@@ -10,32 +10,49 @@ interface Project {
   updatedAt: string;
 }
 
-const MOCK_PROJECTS: Project[] = [
-  { id: '1', name: 'Website Redesign', description: 'Complete redesign of company website', status: 'Active', versions: 3, createdAt: '2026-11-15', updatedAt: '2026-12-01' },
-  { id: '2', name: 'API Integration', description: 'Integrate third-party payment API', status: 'In Progress', versions: 1, createdAt: '2026-11-20', updatedAt: '2026-11-28' },
-  { id: '3', name: 'Mobile App', description: 'React Native mobile application', status: 'Planning', versions: 0, createdAt: '2026-12-01', updatedAt: '2026-12-01' },
-];
-
 export default function Projects() {
-  const [projects, setProjects] = useState<Project[]>(MOCK_PROJECTS);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [newProject, setNewProject] = useState({ name: '', description: '' });
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
+  const load = () => {
+    fetch('/api/projects')
+      .then((response) => {
+        if (!response.ok) throw new Error('The local server did not answer');
+        return response.json();
+      })
+      .then((items: Project[]) => {
+        setProjects(items);
+        setConnected(true);
+        setError('');
+      })
+      .catch(() => {
+        setConnected(false);
+        setProjects([]);
+      });
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const handleCreate = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!newProject.name) return;
-    const project: Project = {
-      id: Date.now().toString(),
-      name: newProject.name,
-      description: newProject.description,
-      status: 'Planning',
-      versions: 0,
-      createdAt: new Date().toISOString().split('T')[0],
-      updatedAt: new Date().toISOString().split('T')[0],
-    };
-    setProjects([...projects, project]);
+    setError('');
+    const response = await fetch('/api/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newProject),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(body.error || 'Could not save the project');
+      return;
+    }
     setShowCreate(false);
     setNewProject({ name: '', description: '' });
+    load();
   };
 
   return (
@@ -43,10 +60,12 @@ export default function Projects() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Projects</h1>
-          <p className="page-subtitle">Manage projects, versions, and materials</p>
+          <p className="page-subtitle">{connected ? 'Saved in the notebook on this machine' : 'Local server is off. Start it with blather dev'}</p>
         </div>
         <button className="btn btn-primary" onClick={() => setShowCreate(true)}>+ New Project</button>
       </div>
+
+      {error && <div className="card" style={{ marginBottom: 24 }}>{error}</div>}
 
       {showCreate && (
         <div className="card" style={{ marginBottom: 24 }}>
@@ -68,39 +87,40 @@ export default function Projects() {
         </div>
       )}
 
-      <div className="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Description</th>
-              <th>Status</th>
-              <th>Versions</th>
-              <th>Created</th>
-              <th>Updated</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.map((project) => (
-              <tr key={project.id}>
-                <td><strong>{project.name}</strong></td>
-                <td style={{ color: 'var(--text-secondary)', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.description}</td>
-                <td><span className={`badge ${project.status === 'Active' ? 'badge-success' : project.status === 'In Progress' ? 'badge-warning' : 'badge-info'}`}>{project.status}</span></td>
-                <td className="mono">{project.versions}</td>
-                <td className="mono">{project.createdAt}</td>
-                <td className="mono">{project.updatedAt}</td>
-                <td>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: 12 }}>Open</button>
-                    <button className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: 12 }}>Versions</button>
-                  </div>
-                </td>
+      {projects.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon">📁</div>
+          <div className="empty-state-title">No projects yet</div>
+          <p className="empty-state-desc">Create one here, or run blather project create "Name"</p>
+        </div>
+      ) : (
+        <div className="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Versions</th>
+                <th>Created</th>
+                <th>Updated</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {projects.map((project) => (
+                <tr key={project.id}>
+                  <td><strong>{project.name}</strong></td>
+                  <td style={{ color: 'var(--text-secondary)', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.description}</td>
+                  <td><span className="badge badge-info">{project.status}</span></td>
+                  <td className="mono">{project.versions}</td>
+                  <td className="mono">{project.createdAt}</td>
+                  <td className="mono">{project.updatedAt}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

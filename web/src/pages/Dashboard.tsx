@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 interface Stats {
   projects: number;
@@ -7,35 +8,39 @@ interface Stats {
   codeRuns: number;
 }
 
+function when(iso: string): string {
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return iso;
+  const minutes = Math.round((Date.now() - then) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} h ago`;
+  return iso.slice(0, 10);
+}
+
 export default function Dashboard() {
   const [stats, setStats] = useState<Stats>({ projects: 0, worlds: 0, memoryEpisodes: 0, codeRuns: 0 });
   const [loading, setLoading] = useState(true);
+  const [connected, setConnected] = useState(false);
   const [recentActivity, setRecentActivity] = useState<Array<{ type: string; title: string; time: string }>>([]);
 
   useEffect(() => {
-    fetchStats();
-    fetchActivity();
+    Promise.all([
+      fetch('/api/stats').then((response) => response.json()),
+      fetch('/api/activity').then((response) => response.json()),
+    ]).then(([nextStats, activity]) => {
+      setStats(nextStats);
+      setRecentActivity((activity as Array<{ type: string; title: string; at: string }>).map((item) => ({
+        type: item.type,
+        title: item.title,
+        time: when(item.at),
+      })));
+      setConnected(true);
+    }).catch(() => {
+      setConnected(false);
+    }).finally(() => setLoading(false));
   }, []);
-
-  const fetchStats = async () => {
-    try {
-      // In real app, call API endpoints
-      // For now, mock data
-      setStats({ projects: 3, worlds: 12, memoryEpisodes: 45, codeRuns: 8 });
-      setLoading(false);
-    } catch (e) {
-      setLoading(false);
-    }
-  };
-
-  const fetchActivity = async () => {
-    setRecentActivity([
-      { type: 'project', title: 'Created project "Website Redesign"', time: '2 min ago' },
-      { type: 'world', title: 'World run completed: "Architecture Discussion"', time: '15 min ago' },
-      { type: 'memory', title: 'Stored 5 episodes from Graphiti', time: '1 hour ago' },
-      { type: 'code', title: 'Code Mode: WSJF calculation batch', time: '3 hours ago' },
-    ]);
-  };
 
   if (loading) {
     return <div className="empty-state"><div className="empty-state-icon">⏳</div>Loading dashboard...</div>;
@@ -46,7 +51,7 @@ export default function Dashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">Overview of your BLATHER platform</p>
+          <p className="page-subtitle">{connected ? 'Counts from the notebook on this machine' : 'Local server is off. Start it with blather dev'}</p>
         </div>
       </div>
 
@@ -107,10 +112,10 @@ export default function Dashboard() {
       <div className="card" style={{ marginTop: 24 }}>
         <h3 style={{ marginBottom: 16, fontSize: 16, fontWeight: 600 }}>Quick Actions</h3>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <button className="btn btn-primary">+ New Project</button>
-          <button className="btn btn-secondary">+ New World Run</button>
-          <button className="btn btn-secondary">Open Code Mode</button>
-          <button className="btn btn-secondary">View Memory</button>
+          <Link className="btn btn-primary" to="/projects">Projects</Link>
+          <Link className="btn btn-secondary" to="/worlds">World runs</Link>
+          <Link className="btn btn-secondary" to="/code-mode">Code Mode</Link>
+          <Link className="btn btn-secondary" to="/memory">Memory</Link>
         </div>
       </div>
     </div>
