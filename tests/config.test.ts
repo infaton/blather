@@ -5,7 +5,7 @@ import { loadConfig } from '../src/config';
 const originalEnv = process.env;
 
 beforeEach(() => {
-  vi.resetModules();
+  if (typeof vi.resetModules === 'function') vi.resetModules();
   process.env = { ...originalEnv };
   process.env.NODE_ENV = 'development';
 });
