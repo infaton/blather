@@ -27,6 +27,9 @@
   "author": "INFATON LLC (ООО «ИНФАТОН»)",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "blather": "./src/cli/index.ts"
+  },
   "scripts": {
     "dev": "mastra dev",
     "dev:studio": "mastra dev --studio",
@@ -38,7 +41,8 @@
     "install:local": "bash scripts/install.sh",
     "test": "vitest run",
     "test:watch": "vitest",
-    "codemode:test": "tsx scripts/test-codemode.ts"
+    "codemode:test": "tsx scripts/test-codemode.ts",
+    "cli": "tsx src/cli/index.ts"
   },
   "dependencies": {
     "@mastra/core": "^1.87.0",
@@ -50,7 +54,8 @@
     "vm2": "^3.9.19",
     "neo4j-driver": "^5.26.0",
     "bcryptjs": "^2.4.3",
-    "jsonwebtoken": "^9.0.2"
+    "jsonwebtoken": "^9.0.2",
+    "commander": "^12.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

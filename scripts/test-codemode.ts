@@ -6,13 +6,21 @@ import { graphitiMcpClient } from '../src/mcp/clients/graphiti-client';
 neo4jMcpClient.connect().catch(() => {});
 graphitiMcpClient.connect().catch(() => {});
 
+// Wait for plugins to load
+async function waitForPlugins(): Promise<void> {
+  await new Promise(resolve => setTimeout(resolve, 1000));
+}
+
 async function testCodeMode() {
+  await waitForPlugins();
+  
   console.log('🧪 Testing BLATHER Code Mode...');
   
-  const codemode = mastra.getTool('codemode') as any;
+  const codemode = (mastra as any).tools?.codemode;
   
   if (!codemode) {
     console.error('❌ codemode tool not found');
+    console.log('Available tools:', Object.keys((mastra as any).tools || {}));
     return;
   }
 
@@ -134,12 +142,6 @@ async function testCodeMode() {
   }
 
   console.log('\n✨ BLATHER Code Mode tests completed');
-}
-
-async function execute(code: string, input?: any) {
-  const codemode = mastra.getTool('codemode') as any;
-  if (!codemode) throw new Error('codemode tool not found');
-  return codemode.execute({ code, input });
 }
 
 testCodeMode().catch(console.error);
