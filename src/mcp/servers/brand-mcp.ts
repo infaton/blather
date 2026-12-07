@@ -3,23 +3,23 @@ import { z } from 'zod';
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Palaver';
+const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
 
 export const brandMcpServer = new FastMCP({
-  name: 'palaver-brand',
+  name: 'blather-brand',
   version: '1.0.0',
 });
 
 brandMcpServer.tool(
   {
     name: 'get-logo',
-    description: 'Get PALAVER logo as base64',
+    description: 'Get BLATHER logo as base64',
     input: z.object({
       variant: z.enum(['main', 'white', 'dark', 'small']).default('main'),
     }),
   },
   async (args: any) => {
-    const logoPath = join(PROJECT_ROOT, 'assets/brand', `palaver-logo-${args.variant}.jpg`);
+    const logoPath = join(PROJECT_ROOT, 'assets/brand', `blather-logo-${args.variant}.jpg`);
     if (existsSync(logoPath)) {
       return { 
         base64: readFileSync(logoPath).toString('base64'),
@@ -28,7 +28,7 @@ brandMcpServer.tool(
       };
     }
     // Fallback to main logo
-    const mainPath = join(PROJECT_ROOT, 'assets/brand', 'palaver-logo-main.jpg');
+    const mainPath = join(PROJECT_ROOT, 'assets/brand', 'blather-logo-main.jpg');
     if (existsSync(mainPath)) {
       return { 
         base64: readFileSync(mainPath).toString('base64'),
@@ -43,7 +43,7 @@ brandMcpServer.tool(
 brandMcpServer.tool(
   {
     name: 'get-brand-config',
-    description: 'Get PALAVER brand configuration (colors, fonts, styles)',
+    description: 'Get BLATHER brand configuration (colors, fonts, styles)',
     input: z.object({}),
   },
   async () => {
@@ -68,10 +68,10 @@ brandMcpServer.tool(
         mono: 'monospace',
       },
       logo: {
-        main: 'palaver-logo-main.jpg',
-        white: 'palaver-logo-white.jpg',
-        dark: 'palaver-logo-dark.jpg',
-        small: 'palaver-logo-small.jpg',
+        main: 'blather-logo-main.jpg',
+        white: 'blather-logo-white.jpg',
+        dark: 'blather-logo-dark.jpg',
+        small: 'blather-logo-small.jpg',
       },
       tagline: 'Аналитика',
       componentStyles: {
@@ -100,14 +100,14 @@ brandMcpServer.tool(
     }),
   },
   async (args: any) => {
-    const logoPath = join(PROJECT_ROOT, 'assets/brand', 'palaver-logo-main.jpg');
+    const logoPath = join(PROJECT_ROOT, 'assets/brand', 'blather-logo-main.jpg');
     const logoBase64 = existsSync(logoPath) ? readFileSync(logoPath).toString('base64') : '';
     
     return `
 <header style="display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e0e0e0;">
-  ${logoBase64 ? `<img src="data:image/jpg;base64,${logoBase64}" alt="PALAVER" style="width: 48px; height: 48px;">` : ''}
+  ${logoBase64 ? `<img src="data:image/jpg;base64,${logoBase64}" alt="BLATHER" style="width: 48px; height: 48px;">` : ''}
   <div>
-    <h1 style="font-size: 1.5rem; font-weight: 600; margin: 0;">PALAVER — ${args.title}</h1>
+    <h1 style="font-size: 1.5rem; font-weight: 600; margin: 0;">BLATHER — ${args.title}</h1>
     ${args.subtitle ? `<div style="color: #666; font-size: 0.875rem; margin-top: 4px;">${args.subtitle}</div>` : ''}
     <div style="font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;">Аналитика</div>
   </div>
@@ -118,16 +118,16 @@ brandMcpServer.tool(
 
 brandMcpServer.resource(
   {
-    uri: 'palaver://brand/logo',
-    name: 'PALAVER Logo',
+    uri: 'blather://brand/logo',
+    name: 'BLATHER Logo',
     mimeType: 'image/jpeg',
   },
   async () => {
-    const logoPath = join(PROJECT_ROOT, 'assets/brand', 'palaver-logo-main.jpg');
+    const logoPath = join(PROJECT_ROOT, 'assets/brand', 'blather-logo-main.jpg');
     if (existsSync(logoPath)) {
       return { 
         contents: [{ 
-          uri: 'palaver://brand/logo', 
+          uri: 'blather://brand/logo', 
           blob: readFileSync(logoPath).toString('base64'),
           mimeType: 'image/jpeg',
         }] 

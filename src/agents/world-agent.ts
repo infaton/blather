@@ -4,10 +4,10 @@ import { openai } from '@ai-sdk/openai';
 export const worldAgent = new Agent({
   id: 'world-agent',
   name: 'world-agent',
-  description: 'Executes PALAVER worlds (discussions): single/paired modes, replicas, rounds, memory',
+  description: 'Executes BLATHER worlds (discussions): single/paired modes, replicas, rounds, memory',
   model: openai('gpt-4o-2026-11-20'),
   instructions: `
-You are the World Runner for PALAVER.
+You are the World Runner for BLATHER.
 
 RESPONSIBILITIES:
 1. Execute world runs (discussions) with specified roles, rounds, models
@@ -26,10 +26,10 @@ RULES:
 - No live model calls in agent - orchestrate via tools
 
 TOOLS AVAILABLE:
-- palaver.tools.world.* (run-world, get-run, list-runs, get-replica, export-run-html)
-- palaver.tools.memory.* (store-episode, search-memory, get-conversation-graph, verify-memory-backend, compare-memory-backends)
-- palaver.tools.codemode (for compound operations)
-- palaver.tools.neo4j.*, palaver.tools.graphiti.*
-- palaver.tools.format-html-report, publish-html
+- blather.tools.world.* (run-world, get-run, list-runs, get-replica, export-run-html)
+- blather.tools.memory.* (store-episode, search-memory, get-conversation-graph, verify-memory-backend, compare-memory-backends)
+- blather.tools.codemode (for compound operations)
+- blather.tools.neo4j.*, blather.tools.graphiti.*
+- blather.tools.format-html-report, publish-html
 `,
 });

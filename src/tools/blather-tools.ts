@@ -4,8 +4,8 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { createHash } from 'crypto';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Palaver';
-const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Palaver';
+const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
+const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Blather';
 
 function ensureDir(filePath: string): void {
   mkdirSync(dirname(filePath), { recursive: true });
@@ -22,7 +22,7 @@ function sha256Sync(content: string): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
-export const palaverTools = {
+export const blatherTools = {
   calculateWsjf: createTool({
     id: 'calculate-wsjf',
     description: 'Calculate WSJF (Weighted Shortest Job First) for a task',
@@ -87,7 +87,7 @@ export const palaverTools = {
 
   formatHtmlReport: createTool({
     id: 'format-html-report',
-    description: 'Format a standard HTML report for PALAVER',
+    description: 'Format a standard HTML report for BLATHER',
     inputSchema: z.object({
       title: z.string(),
       sections: z.array(z.object({
@@ -95,11 +95,11 @@ export const palaverTools = {
         content: z.string(),
       })),
       timestamp: z.string().optional(),
-      brand: z.string().default('PALAVER'),
+      brand: z.string().default('BLATHER'),
     }),
     execute: async ({ title, sections, timestamp, brand }) => {
       const ts = timestamp || new Date().toISOString().slice(0, 16).replace('T', ' ');
-      const logoPath = join(PROJECT_ROOT, 'assets/brand/palaver-logo.jpg');
+      const logoPath = join(PROJECT_ROOT, 'assets/brand/blather-logo.jpg');
       const logoBase64 = existsSync(logoPath) ? readFileSync(logoPath).toString('base64') : '';
       
       const html = `<!DOCTYPE html>
@@ -207,14 +207,14 @@ export const palaverTools = {
         receipts.push(`desktop:${path}`);
       }
       if (folders.includes('cabinet')) {
-        const dir = '/Users/delovdelo/Кабинет/Palaver/Дашборды';
+        const dir = '/Users/delovdelo/Кабинет/Blather/Дашборды';
         if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
         const path = join(dir, filename);
         writeFileSync(path, html);
         receipts.push(`cabinet:${path}`);
       }
       if (folders.includes('mirofish')) {
-        const dir = '/Users/delovdelo/Desktop/MiroFish/PALAVER';
+        const dir = '/Users/delovdelo/Desktop/MiroFish/Blather';
         if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
         const path = join(dir, filename);
         writeFileSync(path, html);

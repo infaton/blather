@@ -4,22 +4,22 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { join, dirname } from 'path';
 import { createHash } from 'crypto';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Palaver';
-const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Palaver';
+const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
+const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Blather';
 
 function sha256(content: string): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
 export const projectMcpServer = new FastMCP({
-  name: 'palaver-project',
+  name: 'blather-project',
   version: '1.0.0',
 });
 
 projectMcpServer.tool(
   {
     name: 'create-project',
-    description: 'Create a new PALAVER project with materials and constraints',
+    description: 'Create a new BLATHER project with materials and constraints',
     input: z.object({
       name: z.string(),
       description: z.string().optional(),
@@ -36,7 +36,7 @@ projectMcpServer.tool(
     }),
   },
   async (args: { name: string; description?: string; materials: any[]; constraints?: any }) => {
-    const projectId = `palaver-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const projectId = `blather-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const projectPath = join(PROJECT_ROOT, 'projects', projectId);
     mkdirSync(projectPath, { recursive: true });
     mkdirSync(join(projectPath, 'materials'), { recursive: true });
@@ -82,7 +82,7 @@ projectMcpServer.tool(
       const newRow = {
         id: queue.rows.length + 1,
         title: `Проект: ${args.name}`,
-        purpose: args.description || 'Создан через PALAVER',
+        purpose: args.description || 'Создан через BLATHER',
         status: 'В плане',
         benefit: 5,
         urgency: 5,
@@ -120,7 +120,7 @@ projectMcpServer.tool(
 projectMcpServer.tool(
   {
     name: 'list-projects',
-    description: 'List all PALAVER projects',
+    description: 'List all BLATHER projects',
     input: z.object({}),
   },
   async () => {
@@ -246,13 +246,13 @@ projectMcpServer.tool(
 
 projectMcpServer.resource(
   {
-    uri: 'palaver://projects',
+    uri: 'blather://projects',
     name: 'All Projects Index',
     mimeType: 'application/json',
   },
   async () => {
     const projectsDir = join(PROJECT_ROOT, 'projects');
-    if (!existsSync(projectsDir)) return { contents: [{ uri: 'palaver://projects', text: '[]' }] };
+    if (!existsSync(projectsDir)) return { contents: [{ uri: 'blather://projects', text: '[]' }] };
     
     const projects = [];
     for (const dir of readdirSync(projectsDir, { withFileTypes: true })) {
@@ -264,6 +264,6 @@ projectMcpServer.resource(
         }
       }
     }
-    return { contents: [{ uri: 'palaver://projects', text: JSON.stringify(projects, null, 2) }] };
+    return { contents: [{ uri: 'blather://projects', text: JSON.stringify(projects, null, 2) }] };
   }
 );

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ИНФАТОН — Установщик платформы PALAVER
+# ИНФАТОН — Установщик платформы BLATHER
 # Версия: 1.0.0
 # Запуск: curl -fsSL https://get.infaton.dev | bash
 # Или локально: bash install.sh
@@ -14,9 +14,9 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Константы
-APP_NAME="palaver"
-APP_USER="${APP_USER:-palaver}"
-APP_GROUP="${APP_GROUP:-palaver}"
+APP_NAME="blather"
+APP_USER="${APP_USER:-blather}"
+APP_GROUP="${APP_GROUP:-blather}"
 INSTALL_DIR="/opt/${APP_NAME}"
 CONFIG_DIR="/etc/${APP_NAME}"
 DATA_DIR="/var/lib/${APP_NAME}"
@@ -124,7 +124,7 @@ create_user() {
                 NEW_UID=$((MAX_UID + 1))
                 dscl . -create "/Users/$APP_USER" 2>/dev/null || true
                 dscl . -create "/Users/$APP_USER" UserShell /usr/bin/false 2>/dev/null || true
-                dscl . -create "/Users/$APP_USER" RealName "PALAVER Service" 2>/dev/null || true
+                dscl . -create "/Users/$APP_USER" RealName "BLATHER Service" 2>/dev/null || true
                 dscl . -create "/Users/$APP_USER" UniqueID "$NEW_UID" 2>/dev/null || true
                 dscl . -create "/Users/$APP_USER" PrimaryGroupID 20 2>/dev/null || true  # staff group
                 dscl . -create "/Users/$APP_USER" NFSHomeDirectory "$DATA_DIR" 2>/dev/null || true
@@ -194,10 +194,10 @@ build_binary() {
     cd "$INSTALL_DIR"
     log_info "Сборка бинарника через bun..."
     
-    if sudo -u "$APP_USER" bun build --compile --target=bun --outfile=dist/palaver src/mastra.ts 2>&1; then
-        chmod +x dist/palaver
-        chown "$APP_USER:$APP_GROUP" dist/palaver
-        log_success "Бинарник собран: $INSTALL_DIR/dist/palaver"
+    if sudo -u "$APP_USER" bun build --compile --target=bun --outfile=dist/blather src/mastra.ts 2>&1; then
+        chmod +x dist/blather
+        chown "$APP_USER:$APP_GROUP" dist/blather
+        log_success "Бинарник собран: $INSTALL_DIR/dist/blather"
     else
         log_warn "Не удалось собрать бинарник (запустится через node)"
     fi
@@ -213,11 +213,11 @@ generate_config() {
     API_KEY=$(openssl rand -base64 24)
     
     cat > "$CONFIG_DIR/config.yaml" <<EOF
-# ИНФАТОН PALAVER — Конфигурация
+# ИНФАТОН BLATHER — Конфигурация
 # Автоматически сгенерировано установщиком
 
 app:
-  name: "palaver"
+  name: "blather"
   version: "1.0.0"
   env: "production"
   port: $PORT
@@ -232,14 +232,14 @@ app:
   session:
     ttlHours: 12
     rememberMeTtlHours: 168
-    cookieName: "palaver_session"
+    cookieName: "blather_session"
     cookieSecure: true
     cookieSameSite: "strict"
 
 database:
   type: "libsql"
-  url: "file:$DATA_DIR/palaver-memory.db"
-  id: "palaver-storage"
+  url: "file:$DATA_DIR/blather-memory.db"
+  id: "blather-storage"
 
 storage:
   dataDir: "$DATA_DIR"
@@ -281,9 +281,9 @@ codeMode:
 
 # Бренд
 brand:
-  name: "PALAVER"
+  name: "BLATHER"
   tagline: "Аналитика"
-  logoPath: "assets/brand/palaver-logo.jpg"
+  logoPath: "assets/brand/blather-logo.jpg"
 EOF
     
     chown "$APP_USER:$APP_GROUP" "$CONFIG_DIR/config.yaml"
@@ -300,7 +300,7 @@ setup_service() {
         # systemd
         cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
-Description=ИНФАТОН PALAVER Platform
+Description=ИНФАТОН BLATHER Platform
 Documentation=https://infaton.ru
 After=network.target
 
@@ -311,11 +311,11 @@ Group=$APP_GROUP
 WorkingDirectory=$INSTALL_DIR
 Environment=NODE_ENV=production
 Environment=CONFIG_PATH=$CONFIG_DIR/config.yaml
-ExecStart=$INSTALL_DIR/dist/palaver
+ExecStart=$INSTALL_DIR/dist/blather
 Restart=on-failure
 RestartSec=5
-StandardOutput=append:$LOG_DIR/palaver.log
-StandardError=append:$LOG_DIR/palaver-error.log
+StandardOutput=append:$LOG_DIR/blather.log
+StandardError=append:$LOG_DIR/blather-error.log
 SyslogIdentifier=$SERVICE_NAME
 
 # Безопасность
@@ -344,7 +344,7 @@ EOF
     <string>com.infaton.${SERVICE_NAME}</string>
     <key>ProgramArguments</key>
     <array>
-        <string>$INSTALL_DIR/dist/palaver</string>
+        <string>$INSTALL_DIR/dist/blather</string>
     </array>
     <key>WorkingDirectory</key>
     <string>$INSTALL_DIR</string>
@@ -360,9 +360,9 @@ EOF
     <key>KeepAlive</key>
     <true/>
     <key>StandardOutPath</key>
-    <string>$LOG_DIR/palaver.log</string>
+    <string>$LOG_DIR/blather.log</string>
     <key>StandardErrorPath</key>
-    <string>$LOG_DIR/palaver-error.log</string>
+    <string>$LOG_DIR/blather-error.log</string>
     <key>UserName</key>
     <string>$APP_USER</string>
     <key>GroupName</key>
@@ -415,7 +415,7 @@ health_check() {
 print_summary() {
     log_step "Установка завершена!"
     
-    echo -e "\n${GREEN}=== ИНФАТОН PALAVER успешно установлен ===${NC}\n"
+    echo -e "\n${GREEN}=== ИНФАТОН BLATHER успешно установлен ===${NC}\n"
     echo -e "Установка:     $INSTALL_DIR"
     echo -e "Конфигурация:  $CONFIG_DIR/config.yaml"
     echo -e "Данные:        $DATA_DIR"
@@ -432,7 +432,7 @@ print_summary() {
     elif [[ "$OS" == "macos" ]]; then
         echo -e "  Запуск:      sudo launchctl start com.infaton.$SERVICE_NAME"
         echo -e "  Остановка:   sudo launchctl stop com.infaton.$SERVICE_NAME"
-        echo -e "  Логи:        tail -f $LOG_DIR/palaver.log"
+        echo -e "  Логи:        tail -f $LOG_DIR/blather.log"
     fi
     echo -e ""
     echo -e "${BLUE}Конфигурация:${NC} $CONFIG_DIR/config.yaml"
@@ -446,7 +446,7 @@ print_summary() {
 main() {
     echo -e "${BLUE}"
     echo "╔══════════════════════════════════════════════════════════╗"
-    echo "║           ИНФАТОН PALAVER — Установщик v1.0.0            ║"
+    echo "║           ИНФАТОН BLATHER — Установщик v1.0.0            ║"
     echo "║         Платформа для разработки AI-приложений           ║"
     echo "╚══════════════════════════════════════════════════════════╝"
     echo -e "${NC}"

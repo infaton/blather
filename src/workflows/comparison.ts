@@ -32,19 +32,19 @@ export const comparisonWorkflow = createWorkflow({
           if ($input.type === 'runs') {
             comparison = { type: 'runs', idA: $input.idA, idB: $input.idB, status: 'mock' };
           } else if ($input.type === 'cases') {
-            comparison = await palaver.tools.cabinet.compareCases({
+            comparison = await blather.tools.cabinet.compareCases({
               caseIdA: $input.idA,
               caseIdB: $input.idB,
               compare: 'all'
             });
           } else if ($input.type === 'projects') {
-            comparison = await palaver.tools.project.compareProjectVersions({
+            comparison = await blather.tools.project.compareProjectVersions({
               projectId: $input.projectId,
               versionA: parseInt($input.idA),
               versionB: parseInt($input.idB),
             });
           } else if ($input.type === 'memory-backends') {
-            comparison = await palaver.tools.memory.compareMemoryBackends({
+            comparison = await blather.tools.memory.compareMemoryBackends({
               runIdA: $input.idA,
               runIdB: $input.idB,
               replicaIdA: 'replica-1',
@@ -53,8 +53,8 @@ export const comparisonWorkflow = createWorkflow({
           }
           
           // Publish comparison
-          const html = \`<html><body><h1>PALAVER Comparison</h1><pre>\${JSON.stringify(comparison, null, 2)}</pre></body></html>\`;
-          const published = await palaver.tools.publishHtml({
+          const html = \`<html><body><h1>BLATHER Comparison</h1><pre>\${JSON.stringify(comparison, null, 2)}</pre></body></html>\`;
+          const published = await blather.tools.publishHtml({
             html,
             title: \`Comparison: \${$input.type}\`,
             folders: ['desktop', 'cabinet', 'mirofish']

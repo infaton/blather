@@ -2,7 +2,7 @@ import { FastMCP } from '@prefecthq/fastmcp-ts/server';
 import { z } from 'zod';
 
 export const memoryMcpServer = new FastMCP({
-  name: 'palaver-memory',
+  name: 'blather-memory',
   version: '1.0.0',
 });
 
@@ -116,7 +116,7 @@ memoryMcpServer.tool(
   async (args: any) => {
     // In real implementation, check actual connections
     return {
-      neo4j: { status: 'connected', version: '5.15.0', database: 'palaver' },
+      neo4j: { status: 'connected', version: '5.15.0', database: 'blather' },
       graphiti: { status: 'connected', version: '0.15.0' },
       checkedAt: new Date().toISOString(),
     };

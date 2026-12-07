@@ -1,11 +1,19 @@
-# ИНФАТОН PALAVER — Self-hosted AI Agent Platform
+# BLATHER — Self-hosted AI Agent Platform
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
 [![Mastra](https://img.shields.io/badge/Mastra-1.87-purple.svg)](https://mastra.ai/)
 
-**ИНФАТОН PALAVER** — полностью автономная (self-hosted) платформа для разработки и запуска AI-агентов. Полный контроль над данными, затратами и инфраструктурой. Никаких обязательных облачных зависимостей.
+**BLATHER** — полностью автономная (self-hosted) платформа для разработки и запуска AI-агентов. Полный контроль над данными, затратами и инфраструктурой. Никаких обязательных облачных зависимостей.
+
+---
+
+**Разработчик:** ООО «ИНФАТОН» (INFATON LLC)  
+**Продукт:** BLATHER  
+**Опубликовано от имени:** INFATON
+
+---
 
 ## 🎯 Ключевые возможности
 
@@ -19,11 +27,13 @@
 - **📦 Standalone binary**: `bun build --compile` → single binary
 - **📦 Инсталятор**: `bash install.sh` — автоустановка на Linux/macOS
 
+---
+
 ## 🏗 Архитектура
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    ИНФАТОН PALAVER                          │
+│                         BLATHER                             │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
 │  │   Agents    │  │  Workflows  │  │    Code Mode        │  │
@@ -49,6 +59,8 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
+---
+
 ## 🚀 Быстрый старт
 
 ### Предварительные требования
@@ -63,20 +75,22 @@
 curl -fsSL https://get.infaton.dev | bash
 
 # Или локально (если клонировали репозиторий)
-git clone https://github.com/infaton/palaver.git
-cd palaver
+git clone https://github.com/infaton/blather.git
+cd blather
 bash scripts/install.sh
 ```
 
 ### Ручная установка
 
 ```bash
-git clone https://github.com/infaton/palaver.git
-cd palaver
+git clone https://github.com/infaton/blather.git
+cd blather
 npm install
 npm run build:binary    # Сборка бинарника (требует bun)
 npm run install:local   # Запуск инсталятора
 ```
+
+---
 
 ## 📦 Команды
 
@@ -100,20 +114,22 @@ npm run deploy           # Deploy на Cloudflare Workers
 npm run install:local    # Локальная установка через инсталятор
 ```
 
+---
+
 ## ⚙️ Конфигурация
 
-После установки конфигурация находится в `/etc/palaver/config.yaml`:
+После установки конфигурация находится в `/etc/blather/config.yaml`:
 
 ```yaml
 app:
-  name: "palaver"
+  name: "blather"
   version: "1.0.0"
   env: "production"
   port: 3000
 
 database:
   type: "libsql"
-  url: "file:/var/lib/palaver/palaver-memory.db"
+  url: "file:/var/lib/blather/blather-memory.db"
 
 external:
   neo4j:
@@ -123,6 +139,8 @@ external:
     enabled: false
     url: "http://localhost:8000"
 ```
+
+---
 
 ## 🏗 Компоненты
 
@@ -158,7 +176,9 @@ external:
 | Graphiti | Episodes, search, graphs, compare |
 
 ### Локальные Tools (12)
-WSJF, Obsidian read/write, HTML reports, Queue management, SHA256, Brand config, Publish HTML
+WSJF, Obsidian read/write, HTML отчёты, Queue management, SHA256, Brand config, Publish HTML
+
+---
 
 ## 🔧 Code Mode
 
@@ -167,10 +187,10 @@ WSJF, Obsidian read/write, HTML reports, Queue management, SHA256, Brand config,
 ```typescript
 const result = await codemode.execute({
   code: `
-    const project = await palaver.tools.project.createProject({ name: "Test" });
-    const queue = await palaver.tools.readWorkQueue({});
-    const html = await palaver.tools.formatHtmlReport({ title: "Report", sections: [...] });
-    await palaver.tools.publishHtml({ html, folders: ['desktop', 'cabinet'] });
+    const project = await blather.tools.project.createProject({ name: "Test" });
+    const queue = await blather.tools.readWorkQueue({});
+    const html = await blather.tools.formatHtmlReport({ title: "Report", sections: [...] });
+    await blather.tools.publishHtml({ html, folders: ['desktop', 'cabinet'] });
   `
 });
 ```
@@ -180,6 +200,8 @@ const result = await codemode.execute({
 - Один round-trip вместо 20+
 - Полный доступ к MCP servers/clients + local tools
 - Изолированный vm2 sandbox
+
+---
 
 ## 📦 Бинарник
 
@@ -191,23 +213,25 @@ npm run build:binary
 npm run build:binary:linux   # Linux x64
 npm run build:binary:macos   # macOS x64 (Apple Silicon)
 
-# Результат: dist/palaver (single binary, ~50MB)
-./dist/palaver
+# Результат: dist/blather (single binary, ~50MB)
+./dist/blather
 ```
+
+---
 
 ## 🐳 Деплой
 
 ### Systemd (Linux)
 ```bash
-sudo systemctl start palaver
-sudo systemctl enable palaver
-sudo journalctl -u palaver -f
+sudo systemctl start blather
+sudo systemctl enable blather
+sudo journalctl -u blather -f
 ```
 
 ### LaunchDaemon (macOS)
 ```bash
-sudo launchctl start com.infaton.palaver
-tail -f /var/log/palaver/palaver.log
+sudo launchctl start com.infaton.blather
+tail -f /var/log/blather/blather.log
 ```
 
 ### Health Check
@@ -215,10 +239,12 @@ tail -f /var/log/palaver/palaver.log
 curl http://localhost:3000/health
 ```
 
+---
+
 ## 📁 Структура проекта
 
 ```
-palaver/
+blather/
 ├── src/
 │   ├── agents/           # 4 агента
 │   ├── workflows/        # 4 воркфлоу
@@ -237,6 +263,8 @@ palaver/
 └── README.md
 ```
 
+---
+
 ## 🧪 Тестирование
 
 ```bash
@@ -246,6 +274,8 @@ npm run codemode:test
 # Unit тесты
 npm run test
 ```
+
+---
 
 ## 📄 Лицензия
 
@@ -261,6 +291,8 @@ of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction...
 ```
 
+---
+
 ## 🤝 Участие в разработке
 
 1. Fork репозитория
@@ -269,12 +301,18 @@ in the Software without restriction...
 4. Push в branch (`git push origin feature/amazing-feature`)
 5. Откройте Pull Request
 
+---
+
 ## 📞 Поддержка
 
-- Issues: [GitHub Issues](https://github.com/infaton/palaver/issues)
-- Discussions: [GitHub Discussions](https://github.com/infaton/palaver/discussions)
+- Issues: [GitHub Issues](https://github.com/infaton/blather/issues)
+- Discussions: [GitHub Discussions](https://github.com/infaton/blather/discussions)
 - Email: support@infaton.ru
 
 ---
 
-**ИНФАТОН PALAVER** — ваша собственная платформа для AI-агентов. Полный контроль. Никаких компромиссов.
+**BLATHER** — ваша собственная платформа для AI-агентов.  
+Разработано **ООО «ИНФАТОН» (INFATON LLC)**.  
+Опубликовано от имени **INFATON**.  
+
+**Полный контроль. Никаких компромиссов.**

@@ -56,7 +56,7 @@ export const loginWorkflow = createWorkflow({
       const result = await (codemode as any).execute({
         code: `
           const credentials = $input.credentials;
-          const valid = credentials.username === 'admin' && credentials.password === 'palaver2026';
+          const valid = credentials.username === 'admin' && credentials.password === 'blather2026';
           
           if (!valid) {
             return { success: false, error: 'Invalid credentials' };
@@ -65,11 +65,11 @@ export const loginWorkflow = createWorkflow({
           const sessionId = 'session-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
           const ttlHours = credentials.rememberMe ? 168 : 12;
           const expiresAt = new Date(Date.now() + ttlHours * 3600 * 1000).toISOString();
-          const cookie = 'palaver_session=' + sessionId + '; HttpOnly; Secure; SameSite=Strict; Max-Age=' + (ttlHours * 3600);
+          const cookie = 'blather_session=' + sessionId + '; HttpOnly; Secure; SameSite=Strict; Max-Age=' + (ttlHours * 3600);
           
           // Generate login page
-          const header = await palaver.tools.brand.generateReportHeader({ 
-            title: 'Вход в PALAVER',
+          const header = await blather.tools.brand.generateReportHeader({ 
+            title: 'Вход в BLATHER',
             subtitle: 'Аналитическая платформа'
           });
           
@@ -77,7 +77,7 @@ export const loginWorkflow = createWorkflow({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PALAVER — Вход</title>
+  <title>BLATHER — Вход</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1a1a1a; background: #fafafa; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -113,9 +113,9 @@ export const loginWorkflow = createWorkflow({
 </html>\`;
           
           // Publish login page
-          const published = await palaver.tools.publishHtml({
+          const published = await blather.tools.publishHtml({
             html,
-            title: 'PALAVER — Вход',
+            title: 'BLATHER — Вход',
             folders: ['desktop', 'cabinet', 'mirofish']
           });
           

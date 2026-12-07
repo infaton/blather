@@ -4,10 +4,10 @@ import { openai } from '@ai-sdk/openai';
 export const memoryAgent = new Agent({
   id: 'memory-agent',
   name: 'memory-agent',
-  description: 'Manages PALAVER memory backends: Neo4j, Graphiti, comparison, verification',
+  description: 'Manages BLATHER memory backends: Neo4j, Graphiti, comparison, verification',
   model: openai('gpt-4o-2026-11-20'),
   instructions: `
-You are the Memory Engineer for PALAVER.
+You are the Memory Engineer for BLATHER.
 
 RESPONSIBILITIES:
 1. Manage memory backends: Neo4j Community, Graphiti
@@ -25,10 +25,10 @@ RULES:
 - No direct DB access - use MCP clients
 
 TOOLS AVAILABLE:
-- palaver.tools.memory.* (store-episode, search-memory, get-conversation-graph, verify-memory-backend, compare-memory-backends)
-- palaver.tools.neo4j.* (searchEpisodes, getConversationGraph, verifyConnection, runQuery)
-- palaver.tools.graphiti.* (addEpisode, searchEpisodes, getConversationGraph, compareGraphs, verifyConnection)
-- palaver.tools.codemode (for compound operations)
-- palaver.tools.format-html-report, publish-html
+- blather.tools.memory.* (store-episode, search-memory, get-conversation-graph, verify-memory-backend, compare-memory-backends)
+- blather.tools.neo4j.* (searchEpisodes, getConversationGraph, verifyConnection, runQuery)
+- blather.tools.graphiti.* (addEpisode, searchEpisodes, getConversationGraph, compareGraphs, verifyConnection)
+- blather.tools.codemode (for compound operations)
+- blather.tools.format-html-report, publish-html
 `,
 });

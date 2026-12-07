@@ -7,7 +7,7 @@ neo4jMcpClient.connect().catch(() => {});
 graphitiMcpClient.connect().catch(() => {});
 
 async function testCodeMode() {
-  console.log('🧪 Testing PALAVER Code Mode...');
+  console.log('🧪 Testing BLATHER Code Mode...');
   
   const codemode = mastra.getTool('codemode') as any;
   
@@ -25,7 +25,7 @@ async function testCodeMode() {
   console.log('\n📖 Test 1: Read work queue');
   try {
     const result = await execute(`
-      const queue = await palaver.tools.readWorkQueue({});
+      const queue = await blather.tools.readWorkQueue({});
       return { 
         project: queue.project, 
         state: queue.state, 
@@ -41,7 +41,7 @@ async function testCodeMode() {
   console.log('\n🧮 Test 2: Calculate WSJF');
   try {
     const result = await execute(`
-      return await palaver.tools.calculateWsjf({
+      return await blather.tools.calculateWsjf({
         userBusinessValue: 8,
         timeCriticality: 7,
         riskReduction: 6,
@@ -57,8 +57,8 @@ async function testCodeMode() {
   console.log('\n🎯 Test 3: Select next row');
   try {
     const result = await execute(`
-      const queue = await palaver.tools.readWorkQueue({});
-      return await palaver.tools.selectNextRow({ queue });
+      const queue = await blather.tools.readWorkQueue({});
+      return await blather.tools.selectNextRow({ queue });
     `);
     console.log('✅ Result:', JSON.stringify(result, null, 2));
   } catch (e: any) {
@@ -69,7 +69,7 @@ async function testCodeMode() {
   console.log('\n📝 Test 4: Read Obsidian index');
   try {
     const result = await execute(`
-      const result = await palaver.tools.readObsidianFile({ path: 'Obsidian/00-PALAVER-индекс.md' });
+      const result = await blather.tools.readObsidianFile({ path: 'Obsidian/00-BLATHER-индекс.md' });
       return { length: result.content?.length || 0, preview: result.content?.slice?.(0, 200) || String(result.content).slice(0, 200) };
     `);
     console.log('✅ Result:', JSON.stringify(result, null, 2));
@@ -81,7 +81,7 @@ async function testCodeMode() {
   console.log('\n🔗 Test 5: Neo4j connection');
   try {
     const result = await execute(`
-      return await palaver.tools.neo4j.verifyConnection({});
+      return await blather.tools.neo4j.verifyConnection({});
     `);
     console.log('✅ Result:', JSON.stringify(result, null, 2));
   } catch (e: any) {
@@ -92,7 +92,7 @@ async function testCodeMode() {
   console.log('\n🔗 Test 6: Graphiti connection');
   try {
     const result = await execute(`
-      return await palaver.tools.graphiti.verifyConnection({});
+      return await blather.tools.graphiti.verifyConnection({});
     `);
     console.log('✅ Result:', JSON.stringify(result, null, 2));
   } catch (e: any) {
@@ -103,7 +103,7 @@ async function testCodeMode() {
   console.log('\n📄 Test 7: Generate report header');
   try {
     const result = await execute(`
-      return await palaver.tools.formatHtmlReport({ 
+      return await blather.tools.formatHtmlReport({ 
         title: 'Test Report', 
         subtitle: 'Code Mode Test',
         sections: [{ heading: 'Test', content: 'Content' }]
@@ -118,9 +118,9 @@ async function testCodeMode() {
   console.log('\n🆕 Test 8: Create project (MCP server - expected to fail)');
   try {
     const result = await execute(`
-      const project = await palaver.tools.project.createProject({
+      const project = await blather.tools.project.createProject({
         name: 'Test Project',
-        description: 'A test project for PALAVER',
+        description: 'A test project for BLATHER',
         materials: [
           { type: 'text', content: 'Test material content', source: 'user' }
         ],
@@ -133,7 +133,7 @@ async function testCodeMode() {
     console.error('❌ Error (expected - MCP server tools not wired):', e.message);
   }
 
-  console.log('\n✨ PALAVER Code Mode tests completed');
+  console.log('\n✨ BLATHER Code Mode tests completed');
 }
 
 async function execute(code: string, input?: any) {

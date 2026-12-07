@@ -4,14 +4,14 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { join } from 'path';
 import { createHash } from 'crypto';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Palaver';
+const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
 
 function sha256(content: string): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
 export const worldMcpServer = new FastMCP({
-  name: 'palaver-world',
+  name: 'blather-world',
   version: '1.0.0',
 });
 
@@ -45,7 +45,7 @@ interface RunData {
 worldMcpServer.tool(
   {
     name: 'run-world',
-    description: 'Run a PALAVER world (discussion) with specified roles, rounds, and model',
+    description: 'Run a BLATHER world (discussion) with specified roles, rounds, and model',
     input: z.object({
       projectId: z.string(),
       version: z.number(),
@@ -262,7 +262,7 @@ function generateRunHtml(run: any, replicas: any[], format: string): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PALAVER — Run ${run.id}</title>
+  <title>BLATHER — Run ${run.id}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1a1a1a; background: #fafafa; padding: 20px; }
@@ -288,9 +288,9 @@ function generateRunHtml(run: any, replicas: any[], format: string): string {
 <body>
   <div class="container">
     <header>
-      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><circle cx='24' cy='24' r='22' fill='%231976d2'/><text x='24' y='30' text-anchor='middle' fill='white' font-size='20' font-weight='bold'>P</text></svg>" alt="PALAVER" class="logo">
+      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><circle cx='24' cy='24' r='22' fill='%231976d2'/><text x='24' y='30' text-anchor='middle' fill='white' font-size='20' font-weight='bold'>P</text></svg>" alt="BLATHER" class="logo">
       <div>
-        <h1>PALAVER — Run Report</h1>
+        <h1>BLATHER — Run Report</h1>
         <div class="meta">Run: ${run.id} | Project: ${run.projectId} | v${run.version} | ${run.mode} | <span class="status status-${run.status}">${run.status}</span></div>
         <div class="brand-tag">Аналитика</div>
       </div>

@@ -45,7 +45,7 @@ export const projectCreationWorkflow = createWorkflow({
       const result = await (codemode as any).execute({
         code: `
           // 1. Create project
-          const project = await palaver.tools.project.createProject({
+          const project = await blather.tools.project.createProject({
             name: $input.name,
             description: $input.description,
             materials: $input.materials,
@@ -53,7 +53,7 @@ export const projectCreationWorkflow = createWorkflow({
           });
           
           // 2. Select next row for this project
-          const queue = await palaver.tools.readWorkQueue({});
+          const queue = await blather.tools.readWorkQueue({});
           const rows = queue.rows || [];
           const projectRows = rows.filter((r: any) => r.projectId === project.projectId && (r.status === 'В плане' || r.status === 'В работе'));
           let selectedRow = null;
@@ -66,13 +66,13 @@ export const projectCreationWorkflow = createWorkflow({
             if (row) {
               row.status = 'В работе';
               row.startedAt = new Date().toISOString();
-              await palaver.tools.writeWorkQueue({ queue });
+              await blather.tools.writeWorkQueue({ queue });
             }
           }
           
           // 4. Publish project
-          const html = \`<html><body><h1>PALAVER Project: \${project.project.name}</h1><p>\${project.project.description || ''}</p><p>Version: \${project.version.version}</p><p>SHA256: \${project.version.sha256}</p></body></html>\`;
-          const published = await palaver.tools.publishHtml({
+          const html = \`<html><body><h1>BLATHER Project: \${project.project.name}</h1><p>\${project.project.description || ''}</p><p>Version: \${project.version.version}</p><p>SHA256: \${project.version.sha256}</p></body></html>\`;
+          const published = await blather.tools.publishHtml({
             html,
             title: \`Проект: \${project.project.name}\`,
             folders: ['desktop', 'cabinet', 'mirofish']

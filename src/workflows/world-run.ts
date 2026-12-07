@@ -41,11 +41,11 @@ export const worldRunWorkflow = createWorkflow({
       const result = await (codemode as any).execute({
         code: `
           // 1. Read project and version
-          const project = await palaver.tools.project.getProject({ projectId: $input.projectId });
-          const version = await palaver.tools.project.getProjectVersion({ projectId: $input.projectId, version: $input.version });
+          const project = await blather.tools.project.getProject({ projectId: $input.projectId });
+          const version = await blather.tools.project.getProjectVersion({ projectId: $input.projectId, version: $input.version });
           
           // 2. Run world
-          const run = await palaver.tools.world.runWorld({
+          const run = await blather.tools.world.runWorld({
             projectId: $input.projectId,
             version: $input.version,
             config: $input.config,
@@ -61,7 +61,7 @@ export const worldRunWorkflow = createWorkflow({
                 for (const round of replica.rounds) {
                   if (round.replicas) {
                     for (const roleResponse of round.replicas) {
-                      await palaver.tools.graphiti.addEpisode({
+                      await blather.tools.graphiti.addEpisode({
                         projectId: run.run.projectId || 'unknown',
                         runId: run.runId,
                         replicaId: replica.id,
@@ -81,7 +81,7 @@ export const worldRunWorkflow = createWorkflow({
           }
           
           // 4. Export HTML
-          const exportResult = await palaver.tools.world.exportRunHtml({ 
+          const exportResult = await blather.tools.world.exportRunHtml({ 
             runId: run.runId, 
             format: 'full' 
           });
@@ -92,7 +92,7 @@ export const worldRunWorkflow = createWorkflow({
           // 6. Publish HTML
           let receipts = [];
           if (approved) {
-            const published = await palaver.tools.publishHtml({
+            const published = await blather.tools.publishHtml({
               html: exportResult.html,
               title: \`Run: \${run.runId}\`,
               folders: ['desktop', 'cabinet', 'mirofish']

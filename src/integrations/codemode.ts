@@ -75,9 +75,9 @@ export function createCodeModeTool({ mcpServers, getMcpClients, localTools }: Co
 
   return createTool({
     id: 'codemode',
-    description: 'Code Mode: Execute TypeScript code with access to all PALAVER MCP tools, clients, and local tools. Write code that orchestrates multiple operations in one sandboxed execution.',
+    description: 'Code Mode: Execute TypeScript code with access to all BLATHER MCP tools, clients, and local tools. Write code that orchestrates multiple operations in one sandboxed execution.',
     inputSchema: z.object({
-      code: z.string().describe('TypeScript code to execute. Available: palaver.tools.<server>.<tool>(args), palaver.tools.<client>.<method>(args), palaver.tools.<localTool>(args). Return JSON.'),
+      code: z.string().describe('TypeScript code to execute. Available: blather.tools.<server>.<tool>(args), blather.tools.<client>.<method>(args), blather.tools.<localTool>(args). Return JSON.'),
       input: z.any().optional().describe('Input data passed to the code as $input'),
     }),
     execute: async ({ code, input }) => {
@@ -122,9 +122,9 @@ export function createCodeModeTool({ mcpServers, getMcpClients, localTools }: Co
       const vm = new VM({
         timeout: 60000,
         sandbox: {
-          palaver: { tools: toolsNamespace },
+          blather: { tools: toolsNamespace },
           $input: input,
-          console: { log: (...args: any[]) => console.log('[palaver-codemode]', ...args) },
+          console: { log: (...args: any[]) => console.log('[blather-codemode]', ...args) },
           JSON,
           Promise,
           setTimeout,

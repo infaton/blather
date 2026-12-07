@@ -1,16 +1,16 @@
 {
-  "name": "@maccare/palaver",
+  "name": "@infaton/blather",
   "version": "1.0.0",
-  "description": "PALAVER analytical platform on Mastra - Self-hosted AI Agent Platform",
+  "description": "BLATHER — Self-hosted AI Agent Platform by INFATON LLC",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/infaton/palaver.git"
+    "url": "https://github.com/infaton/blather.git"
   },
-  "homepage": "https://github.com/infaton/palaver#readme",
+  "homepage": "https://github.com/infaton/blather#readme",
   "bugs": {
-    "url": "https://github.com/infaton/palaver/issues"
+    "url": "https://github.com/infaton/blather/issues"
   },
   "keywords": [
     "ai",
@@ -20,9 +20,11 @@
     "self-hosted",
     "ai-agents",
     "platform",
-    "code-mode"
+    "code-mode",
+    "blather",
+    "infaton"
   ],
-  "author": "INFATON",
+  "author": "INFATON LLC (ООО «ИНФАТОН»)",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -30,9 +32,9 @@
     "dev:studio": "mastra dev --studio",
     "build": "mastra build",
     "deploy": "mastra deploy",
-    "build:binary": "bun build --compile --target=bun --outfile=dist/palaver src/mastra.ts",
-    "build:binary:linux": "bun build --compile --target=linux-x64 --outfile=dist/palaver-linux src/mastra.ts",
-    "build:binary:macos": "bun build --compile --target=macos-x64 --outfile=dist/palaver-macos src/mastra.ts",
+    "build:binary": "bun build --compile --target=bun --outfile=dist/blather src/mastra.ts",
+    "build:binary:linux": "bun build --compile --target=linux-x64 --outfile=dist/blather-linux src/mastra.ts",
+    "build:binary:macos": "bun build --compile --target=macos-x64 --outfile=dist/blather-macos src/mastra.ts",
     "install:local": "bash scripts/install.sh",
     "test": "vitest run",
     "test:watch": "vitest",

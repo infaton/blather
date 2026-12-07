@@ -8,7 +8,7 @@ import { brandMcpServer } from './mcp/servers/brand-mcp';
 import { neo4jMcpClient } from './mcp/clients/neo4j-client';
 import { graphitiMcpClient } from './mcp/clients/graphiti-client';
 import { createCodeModeTool } from './integrations/codemode';
-import { palaverTools } from './tools/palaver-tools';
+import { blatherTools } from './tools/blather-tools';
 import { projectAgent } from './agents/project-agent';
 import { worldAgent } from './agents/world-agent';
 import { memoryAgent } from './agents/memory-agent';
@@ -18,12 +18,12 @@ import { worldRunWorkflow } from './workflows/world-run';
 import { comparisonWorkflow } from './workflows/comparison';
 import { loginWorkflow } from './workflows/login-flow';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Palaver';
-const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Palaver';
+const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
+const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Blather';
 
 const storage = new LibSQLStore({
-  url: `file:${PROJECT_ROOT}/data/palaver-memory.db`,
-  id: 'palaver-storage',
+  url: `file:${PROJECT_ROOT}/data/blather-memory.db`,
+  id: 'blather-storage',
 } as any);
 
 // Lazy initialization of MCP clients
@@ -59,7 +59,7 @@ export const mastra = new Mastra({
   },
 
   tools: {
-    ...palaverTools,
+    ...blatherTools,
     codemode: createCodeModeTool({
       mcpServers: {
         project: projectMcpServer,
@@ -70,7 +70,7 @@ export const mastra = new Mastra({
       },
       getMcpClients,
       localTools: {
-        ...palaverTools,
+        ...blatherTools,
       },
     }),
   },
