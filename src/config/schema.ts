@@ -1,4 +1,7 @@
+import path from 'path';
 import { z } from 'zod';
+
+const devRoot = path.join(process.cwd(), '.blather');
 
 export const BlatherConfigSchema = z.object({
   app: z.object({
@@ -92,17 +95,17 @@ export type BlatherConfig = z.infer<typeof BlatherConfigSchema>;
 export const developmentDefaults = {
   app: { name: 'blather', version: '1.0.0', env: 'development', port: 3000, host: '127.0.0.1' },
   paths: {
-    projectRoot: '/Users/delovdelo/Project/Blather',
-    obsidianRoot: '/Users/delovdelo/Obsidian/Blather',
-    dataDir: '/Users/delovdelo/Project/Blather/data',
-    logDir: '/Users/delovdelo/Project/Blather/logs',
-    configDir: '/Users/delovdelo/Project/Blather/config',
+    projectRoot: devRoot,
+    obsidianRoot: path.join(devRoot, 'obsidian'),
+    dataDir: path.join(devRoot, 'data'),
+    logDir: path.join(devRoot, 'logs'),
+    configDir: path.join(devRoot, 'config'),
   },
   database: {
     type: 'libsql',
-    url: 'file:/Users/delovdelo/Project/Blather/data/blather-memory.db',
+    url: 'file:' + path.join(devRoot, 'data', 'blather-memory.db'),
     id: 'blather-storage',
-    migrationsDir: '/Users/delovdelo/Project/Blather/config/migrations',
+    migrationsDir: path.join(devRoot, 'config', 'migrations'),
   },
   security: {
     jwtSecret: 'dev-jwt-secret-change-in-production-min-32-chars',
@@ -113,7 +116,7 @@ export const developmentDefaults = {
   external: { neo4j: { enabled: false }, graphiti: { enabled: false } },
   logging: { level: 'debug' },
   codeMode: { enabled: true, sandbox: 'vm2' },
-  storage: { dataDir: '/Users/delovdelo/Project/Blather/data', logDir: '/Users/delovdelo/Project/Blather/logs', uploadDir: '/Users/delovdelo/Project/Blather/uploads' },
+  storage: { dataDir: path.join(devRoot, 'data'), logDir: path.join(devRoot, 'logs'), uploadDir: path.join(devRoot, 'uploads') },
   mcp: { servers: ['project', 'world', 'memory', 'cabinet', 'brand'] },
   brand: { name: 'BLATHER', tagline: 'Аналитика', logoPath: 'assets/brand/blather-logo.jpg' },
   plugins: [

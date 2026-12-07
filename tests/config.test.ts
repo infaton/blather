@@ -1,5 +1,8 @@
+import path from 'path';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { loadConfig } from '../src/config';
+
+const devRoot = path.join(process.cwd(), '.blather');
 
 // Mock process.env
 const originalEnv = process.env;
@@ -24,9 +27,9 @@ describe('Config Module', () => {
   it('should have correct paths', () => {
     const config = loadConfig();
     
-    expect(config.paths.projectRoot).toBe('/Users/delovdelo/Project/Blather');
-    expect(config.paths.obsidianRoot).toBe('/Users/delovdelo/Obsidian/Blather');
-    expect(config.paths.dataDir).toBe('/Users/delovdelo/Project/Blather/data');
+    expect(config.paths.projectRoot).toBe(devRoot);
+    expect(config.paths.obsidianRoot).toBe(path.join(devRoot, 'obsidian'));
+    expect(config.paths.dataDir).toBe(path.join(devRoot, 'data'));
   });
 
   it('should have database config', () => {

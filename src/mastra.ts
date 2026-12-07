@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { Mastra } from '@mastra/core';
 import { LibSQLStore } from '@mastra/libsql';
 import { blatherTools } from './tools/blather-tools';
@@ -6,6 +8,10 @@ import { loadAllPlugins } from '../plugins/loader';
 
 // Load configuration from config module (YAML + env overrides)
 const config = loadConfig();
+
+if (config.database.url.startsWith('file:')) {
+  fs.mkdirSync(path.dirname(config.database.url.slice('file:'.length)), { recursive: true });
+}
 
 const storage = new LibSQLStore({
   url: config.database.url,

@@ -48,6 +48,7 @@ build/
 
 # Local data (generated)
 data/
+.blather/
 *.db
 *.sqlite
 *.sqlite3
