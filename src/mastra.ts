@@ -17,13 +17,17 @@ import { projectCreationWorkflow } from './workflows/project-creation';
 import { worldRunWorkflow } from './workflows/world-run';
 import { comparisonWorkflow } from './workflows/comparison';
 import { loginWorkflow } from './workflows/login-flow';
+import { loadConfig } from './config';
 
-const PROJECT_ROOT = '/Users/delovdelo/Project/Blather';
-const OBSIDIAN_ROOT = '/Users/delovdelo/Obsidian/Blather';
+// Load configuration from config module (YAML + env overrides)
+const config = loadConfig();
+
+const PROJECT_ROOT = config.paths.projectRoot;
+const OBSIDIAN_ROOT = config.paths.obsidianRoot;
 
 const storage = new LibSQLStore({
-  url: `file:${PROJECT_ROOT}/data/blather-memory.db`,
-  id: 'blather-storage',
+  url: config.database.url,
+  id: config.database.id,
 } as any);
 
 // Lazy initialization of MCP clients
@@ -77,3 +81,6 @@ export const mastra = new Mastra({
 
   storage,
 });
+
+// Export config for use in tools/integrations
+export { config };

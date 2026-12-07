@@ -98,6 +98,9 @@ export const developmentDefaults = {
   external: { neo4j: { enabled: false }, graphiti: { enabled: false } },
   logging: { level: 'debug' },
   codeMode: { enabled: true },
+  storage: { dataDir: '/Users/delovdelo/Project/Blather/data', logDir: '/Users/delovdelo/Project/Blather/logs', uploadDir: '/Users/delovdelo/Project/Blather/uploads' },
+  mcp: { servers: ['project', 'world', 'memory', 'cabinet', 'brand'] },
+  brand: { name: 'BLATHER', tagline: 'Аналитика', logoPath: 'assets/brand/blather-logo.jpg' },
 } as const;
 
 export const productionDefaults = {
@@ -108,4 +111,7 @@ export const productionDefaults = {
   external: { neo4j: { enabled: false }, graphiti: { enabled: false } },
   logging: { level: 'info' },
   codeMode: { enabled: true },
+  storage: { dataDir: '/var/lib/blather', logDir: '/var/log/blather', uploadDir: '/var/lib/blather/uploads' },
+  mcp: { servers: ['project', 'world', 'memory', 'cabinet', 'brand'] },
+  brand: { name: 'BLATHER', tagline: 'Аналитика', logoPath: 'assets/brand/blather-logo.jpg' },
 } as const;

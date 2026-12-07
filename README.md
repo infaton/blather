@@ -68,16 +68,16 @@
 - bun (опционально, для сборки бинарника)
 - Linux/macOS
 
-### Установка одной командой
+### Установка
 
 ```bash
-# Онлайн установка
-curl -fsSL https://get.infaton.dev | bash
-
-# Или локально (если клонировали репозиторий)
+# Локально (рекомендуется)
 git clone https://github.com/infaton/blather.git
 cd blather
 bash scripts/install.sh
+
+# Онлайн установка (инфраструктура в разработке)
+# curl -fsSL https://get.infaton.dev | bash
 ```
 
 ### Ручная установка
