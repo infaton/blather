@@ -1,0 +1,76 @@
+{
+  "name": "@maccare/palaver",
+  "version": "1.0.0",
+  "description": "PALAVER analytical platform on Mastra - Self-hosted AI Agent Platform",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/infaton/palaver.git"
+  },
+  "homepage": "https://github.com/infaton/palaver#readme",
+  "bugs": {
+    "url": "https://github.com/infaton/palaver/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "mastra",
+    "mcp",
+    "self-hosted",
+    "ai-agents",
+    "platform",
+    "code-mode"
+  ],
+  "author": "INFATON",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "mastra dev",
+    "dev:studio": "mastra dev --studio",
+    "build": "mastra build",
+    "deploy": "mastra deploy",
+    "build:binary": "bun build --compile --target=bun --outfile=dist/palaver src/mastra.ts",
+    "build:binary:linux": "bun build --compile --target=linux-x64 --outfile=dist/palaver-linux src/mastra.ts",
+    "build:binary:macos": "bun build --compile --target=macos-x64 --outfile=dist/palaver-macos src/mastra.ts",
+    "install:local": "bash scripts/install.sh",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "codemode:test": "tsx scripts/test-codemode.ts"
+  },
+  "dependencies": {
+    "@mastra/core": "^1.87.0",
+    "@mastra/libsql": "^1.33.0",
+    "@prefecthq/fastmcp-ts": "^1.17.0",
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@ai-sdk/openai": "^1.0.0",
+    "zod": "^3.23.0",
+    "vm2": "^3.9.19",
+    "neo4j-driver": "^5.26.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.5",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "tsx": "^4.19.0",
+    "bun": "^1.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "scripts/",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

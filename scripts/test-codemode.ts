@@ -1,0 +1,145 @@
+import { mastra } from '../src/mastra';
+import { neo4jMcpClient } from '../src/mcp/clients/neo4j-client';
+import { graphitiMcpClient } from '../src/mcp/clients/graphiti-client';
+
+// Initialize MCP clients before tests
+neo4jMcpClient.connect().catch(() => {});
+graphitiMcpClient.connect().catch(() => {});
+
+async function testCodeMode() {
+  console.log('🧪 Testing PALAVER Code Mode...');
+  
+  const codemode = mastra.getTool('codemode') as any;
+  
+  if (!codemode) {
+    console.error('❌ codemode tool not found');
+    return;
+  }
+
+  const execute = async (code: string, input?: any) => {
+    const result = await codemode.execute({ code, input });
+    return result;
+  };
+
+  // Test 1: Read work queue (local tool)
+  console.log('\n📖 Test 1: Read work queue');
+  try {
+    const result = await execute(`
+      const queue = await palaver.tools.readWorkQueue({});
+      return { 
+        project: queue.project, 
+        state: queue.state, 
+        rowsCount: queue.rows?.length 
+      };
+    `);
+    console.log('✅ Result:', JSON.stringify(result, null, 2));
+  } catch (e: any) {
+    console.error('❌ Error:', e.message);
+  }
+
+  // Test 2: Calculate WSJF (local tool)
+  console.log('\n🧮 Test 2: Calculate WSJF');
+  try {
+    const result = await execute(`
+      return await palaver.tools.calculateWsjf({
+        userBusinessValue: 8,
+        timeCriticality: 7,
+        riskReduction: 6,
+        jobSize: 3
+      });
+    `);
+    console.log('✅ Result:', JSON.stringify(result, null, 2));
+  } catch (e: any) {
+    console.error('❌ Error:', e.message);
+  }
+
+  // Test 3: Select next row (local tool)
+  console.log('\n🎯 Test 3: Select next row');
+  try {
+    const result = await execute(`
+      const queue = await palaver.tools.readWorkQueue({});
+      return await palaver.tools.selectNextRow({ queue });
+    `);
+    console.log('✅ Result:', JSON.stringify(result, null, 2));
+  } catch (e: any) {
+    console.error('❌ Error:', e.message);
+  }
+
+  // Test 4: Obsidian read (local tool) - fixed to handle content properly
+  console.log('\n📝 Test 4: Read Obsidian index');
+  try {
+    const result = await execute(`
+      const result = await palaver.tools.readObsidianFile({ path: 'Obsidian/00-PALAVER-индекс.md' });
+      return { length: result.content?.length || 0, preview: result.content?.slice?.(0, 200) || String(result.content).slice(0, 200) };
+    `);
+    console.log('✅ Result:', JSON.stringify(result, null, 2));
+  } catch (e: any) {
+    console.error('❌ Error:', e.message);
+  }
+
+  // Test 5: Neo4j connection (MCP client)
+  console.log('\n🔗 Test 5: Neo4j connection');
+  try {
+    const result = await execute(`
+      return await palaver.tools.neo4j.verifyConnection({});
+    `);
+    console.log('✅ Result:', JSON.stringify(result, null, 2));
+  } catch (e: any) {
+    console.error('❌ Error (expected if Neo4j not running):', e.message);
+  }
+
+  // Test 6: Graphiti connection (MCP client)
+  console.log('\n🔗 Test 6: Graphiti connection');
+  try {
+    const result = await execute(`
+      return await palaver.tools.graphiti.verifyConnection({});
+    `);
+    console.log('✅ Result:', JSON.stringify(result, null, 2));
+  } catch (e: any) {
+    console.error('❌ Error (expected if Graphiti not running):', e.message);
+  }
+
+  // Test 7: Generate report header (local tool - brand)
+  console.log('\n📄 Test 7: Generate report header');
+  try {
+    const result = await execute(`
+      return await palaver.tools.formatHtmlReport({ 
+        title: 'Test Report', 
+        subtitle: 'Code Mode Test',
+        sections: [{ heading: 'Test', content: 'Content' }]
+      });
+    `);
+    console.log('✅ Result length:', result?.html?.length || 0);
+  } catch (e: any) {
+    console.error('❌ Error:', e.message);
+  }
+
+  // Test 8: Create project (MCP server tool - not yet wired)
+  console.log('\n🆕 Test 8: Create project (MCP server - expected to fail)');
+  try {
+    const result = await execute(`
+      const project = await palaver.tools.project.createProject({
+        name: 'Test Project',
+        description: 'A test project for PALAVER',
+        materials: [
+          { type: 'text', content: 'Test material content', source: 'user' }
+        ],
+        constraints: { maxRoles: 8, maxRounds: 4, maxTokens: 6000 }
+      });
+      return project;
+    `);
+    console.log('✅ Result:', JSON.stringify(result, null, 2));
+  } catch (e: any) {
+    console.error('❌ Error (expected - MCP server tools not wired):', e.message);
+  }
+
+  console.log('\n✨ PALAVER Code Mode tests completed');
+}
+
+async function execute(code: string, input?: any) {
+  const codemode = mastra.getTool('codemode') as any;
+  if (!codemode) throw new Error('codemode tool not found');
+  return codemode.execute({ code, input });
+}
+
+testCodeMode().catch(console.error);
