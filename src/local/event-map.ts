@@ -1,8 +1,37 @@
 import { EventBus, getEventBus } from './event-bus.js';
 import { SubscriptionRegistry, getSubscriptionRegistry, resetSubscriptionRegistry } from './subscriptions.js';
-import { BaseEvent, Subscription, EventNode, EventEdge, EventPath, EventMapConfig, PathFindOptions, PathResult, NextEventSuggestion } from './events.js';
+import { BaseEvent, Subscription, EventNode, EventEdge, EventPath } from './events.js';
 import { createEventBus } from './event-bus.js';
 import { createSubscriptionRegistry } from './subscriptions.js';
+
+// ============================================================
+// EVENT MAP TYPES
+// ============================================================
+
+export interface EventMapConfig {
+  root?: string;
+}
+
+export interface PathFindOptions {
+  maxDepth?: number;
+  maxPaths?: number;
+  minQualityScore?: number;
+  includeDisabledSubscriptions?: boolean;
+}
+
+export interface PathResult {
+  path: EventPath;
+  totalQualityScore: number;
+  estimatedSteps: number;
+  bottlenecks: EventNode[];
+}
+
+export interface NextEventSuggestion {
+  eventType: string;
+  subscription: Subscription;
+  qualityScore: number;
+  reason: string;
+}
 
 // ============================================================
 // EVENT MAP / GRAPH — карта событий и поиск путей
@@ -344,13 +373,4 @@ export function resetEventMap(): void {
   globalEventMap = null;
 }
 
-// Re-export types
-export type {
-  EventMapConfig,
-  PathFindOptions,
-  PathResult,
-  NextEventSuggestion,
-  EventNode,
-  EventEdge,
-  EventPath,
-} from './events.js';
+// Types are exported via their interface declarations above

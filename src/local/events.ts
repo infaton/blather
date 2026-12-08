@@ -187,34 +187,6 @@ export interface EventPath {
 }
 
 // ============================================================
-// EVENT MAP TYPES
-// ============================================================
-
-export interface EventMapConfig {
-  root?: string;
-}
-
-export interface PathFindOptions {
-  maxDepth?: number;
-  maxPaths?: number;
-  minQualityScore?: number;
-  includeDisabledSubscriptions?: boolean;
-}
-
-export interface PathResult {
-  path: EventPath;
-  totalQualityScore: number;
-  estimatedSteps: number;
-  bottlenecks: EventNode[];
-}
-
-export interface NextEventSuggestion {
-  eventType: string;
-  subscription: Subscription;
-  qualityScore: number;
-  reason: string;
-}
-
 // ============================================================
 // FACTORY FUNCTIONS
 // ============================================================

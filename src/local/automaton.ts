@@ -466,4 +466,17 @@ export type {
   BaseEvent,
 } from './events.js';
 
+let globalAutomaton: Automaton | null = null;
+
+export function getAutomaton(): Automaton {
+  if (!globalAutomaton) {
+    globalAutomaton = new Automaton(require('./event-bus.js').getEventBus().getStore());
+  }
+  return globalAutomaton;
+}
+
+export function createAutomaton(store?: any): Automaton {
+  return new Automaton(store || require('./event-bus.js').getEventBus().getStore());
+}
+
 export { builtInQualityGates } from './events.js';
