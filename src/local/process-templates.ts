@@ -179,12 +179,13 @@ export class TemplateExecutor {
     const stepsExecuted: string[] = [];
     const stepResults: Record<string, any> = {};
     const signal = options.signal || new AbortSignal();
+    const executionId = crypto.randomUUID();
 
     try {
       const processId = `template-${template.id}-${Date.now()}`;
       
       // Register process with automaton
-      deps.automaton.registerProcess({
+      const processDef = {
         id: `template-${template.id}`,
         name: template.name,
         description: template.description,
@@ -224,6 +225,11 @@ export class TemplateExecutor {
               }
             }
             
+            stepsExecuted.push(step.id);
+            if (options.onStepComplete) {
+              options.onStepComplete(step.id, result);
+            }
+            
             return result;
           },
           inputSchema: step.inputSchema,
@@ -233,9 +239,10 @@ export class TemplateExecutor {
         qualityGates: template.qualityGates,
         retryPolicy: template.retryPolicy,
         timeoutMs: template.timeoutMs,
-      } as any);
+      } as any;
 
-      const { id: _, ...templateRest } = template;
+      // Register process with automaton
+      const { id: _unused, ...templateRest } = template;
       deps.automaton.registerProcess({ id: processId, ...templateRest } as any);
 
       const sourceEvent = {
@@ -246,10 +253,15 @@ export class TemplateExecutor {
         meta: { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), version: 1 },
       };
 
-      const result = await deps.automaton.runProcess(processId, sourceEvent, 'template.execution.complete', {
+      const result = await deps.automaton.runProcess(`template-${template.id}`, sourceEvent, 'template.execution.complete', {
         maxAttempts: options.maxAttempts || 1,
         timeoutMs: template.timeoutMs,
       });
+
+      // Publish completion event
+      if (result.success && result.targetEvent) {
+        await deps.eventBus.publish(result.targetEvent);
+      }
 
       const durationMs = Date.now() - startTime;
       
