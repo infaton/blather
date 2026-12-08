@@ -62,7 +62,7 @@ export class Agent {
   private automaton: any;
   private eventStore: any;
   private registry: any;
-  private subscriptions: Map<string, string> = new Map();
+  private subscriptions: Map<string, string | (() => void)> = new Map();
   private handlers: Map<string, (event: any, context: AgentContext) => Promise<any[]>> = new Map();
   private running: boolean = false;
 
@@ -97,13 +97,26 @@ export class Agent {
       }
     );
 
+    // Subscribe to EventBus
+    const unsubscribe = this.eventBus.onEventHandler(config.eventType, (event: any) => {
+      this.handleEvent(event).catch(err => {
+        this.state.errors.push(`${config.eventType}: ${err instanceof Error ? err.message : String(err)}`);
+      });
+    });
+
     this.subscriptions.set(config.eventType, config.eventType);
     this.handlers.set(config.eventType, config.handler);
+    this.subscriptions.set(`_unsub_${config.eventType}`, unsubscribe);
     
     return config.eventType;
   }
 
   async unsubscribe(eventType: string): Promise<void> {
+    const unsubscribe = this.subscriptions.get(`_unsub_${eventType}`);
+    if (typeof unsubscribe === 'function') {
+      unsubscribe();
+      this.subscriptions.delete(`_unsub_${eventType}`);
+    }
     this.handlers.delete(eventType);
     this.subscriptions.delete(eventType);
   }
