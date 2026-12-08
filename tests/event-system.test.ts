@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createEventBus, LocalEventStore, getEventBus } from '../src/local/event-bus.js';
 import { createEvent, createSubscription, builtInQualityGates, BaseEventSchema } from '../src/local/events.js';
-import { SubscriptionRegistry, conditions, qualityGates, retryPolicies } from '../src/local/subscriptions.js';
+import { SubscriptionRegistry, conditions, qualityGates, retryPolicies, resetSubscriptionRegistry } from '../src/local/subscriptions.js';
 import { Automaton, createProcess, processTemplates, ProcessDefinition } from '../src/local/automaton.js';
 import { initProject, createProject, createWorld, loadState } from '../src/local/store.js';
 import { z } from 'zod';
@@ -29,9 +29,7 @@ describe('Event System Core', () => {
   let eventBus: any;
   let eventStore: any;
 
-  beforeEach(async () => {
-    vi.resetModules();
-    const { resetSubscriptionRegistry } = await import('../src/local/subscriptions.js');
+  beforeEach(() => {
     resetSubscriptionRegistry();
     
     const dir = path.join(process.cwd(), '.blather-test-core');
@@ -139,16 +137,13 @@ describe('Subscription Registry', () => {
   let registry: any;
   let eventBus: any;
 
-  beforeEach(async () => {
-    vi.resetModules();
-    const { resetSubscriptionRegistry } = await import('../src/local/subscriptions.js');
+  beforeEach(() => {
     resetSubscriptionRegistry();
     
     const dir = path.join(process.cwd(), '.blather-test-subs');
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
     eventBus = createEventBus(path.join(process.cwd(), '.blather-test-subs'));
-    const { SubscriptionRegistry } = await import('../src/local/subscriptions.js');
     registry = new SubscriptionRegistry(eventBus);
   });
 
@@ -248,9 +243,7 @@ describe('Automaton', () => {
   let eventBus: any;
   let eventStore: any;
 
-  beforeEach(async () => {
-    vi.resetModules();
-    const { resetSubscriptionRegistry } = await import('../src/local/subscriptions.js');
+  beforeEach(() => {
     resetSubscriptionRegistry();
     
     const dir = path.join(process.cwd(), '.blather-test-automaton');
@@ -289,9 +282,7 @@ describe('Event System Integration', () => {
   let eventBus: any;
   let eventStore: any;
 
-  beforeEach(async () => {
-    vi.resetModules();
-    const { resetSubscriptionRegistry } = await import('../src/local/subscriptions.js');
+  beforeEach(() => {
     resetSubscriptionRegistry();
     
     const dir1 = path.join(process.cwd(), '.blather-test-integration');
@@ -312,9 +303,6 @@ describe('Event System Integration', () => {
   });
 
   it('should create event, subscription, and run through automaton', async () => {
-    const { SubscriptionRegistry } = await import('../src/local/subscriptions.js');
-    const { Automaton } = await import('../src/local/automaton.js');
-
     const eventBus2 = createEventBus(path.join(process.cwd(), '.blather-test-integration-2'));
     const eventStore2 = eventBus2.getStore();
     const registry = new SubscriptionRegistry(eventBus2);

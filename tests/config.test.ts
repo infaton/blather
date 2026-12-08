@@ -1,15 +1,24 @@
 import path from 'path';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { loadConfig } from '../src/config';
 
 const devRoot = path.join(process.cwd(), '.blather');
 
 // Mock process.env
-const originalEnv = process.env;
+const originalEnv = { ...process.env };
+
+function restoreEnv(): void {
+  for (const key of Object.keys(process.env)) {
+    if (!(key in originalEnv)) delete process.env[key];
+  }
+  for (const [key, value] of Object.entries(originalEnv)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+}
 
 beforeEach(() => {
-  if (typeof vi.resetModules === 'function') vi.resetModules();
-  process.env = { ...originalEnv };
+  restoreEnv();
   process.env.NODE_ENV = 'development';
 });
 
@@ -88,12 +97,10 @@ describe('Config Module', () => {
     expect(config.external.neo4j.enabled).toBe(true);
   });
 
-  it('should parse number env vars', async () => {
-    vi.resetModules();
+  it('should parse number env vars', () => {
     process.env.BLATHER_CODEMODE_TIMEOUT = '120000';
     process.env.NODE_ENV = 'development';
-    
-    const { loadConfig } = await import('../src/config');
+
     const config = loadConfig();
     
     expect(config.codeMode.timeout).toBe(120000);
@@ -102,8 +109,7 @@ describe('Config Module', () => {
 
 describe('Config Validation', () => {
   it('should throw on missing required fields', () => {
-    // Reset to minimal env
-    process.env = { ...originalEnv };
+    restoreEnv();
     process.env.NODE_ENV = 'production';
     process.env.BLATHER_SECURITY_JWTSECRET = 'a'.repeat(32);
     process.env.BLATHER_SECURITY_SESSIONSECRET = 'b'.repeat(32);
@@ -112,24 +118,26 @@ describe('Config Validation', () => {
     expect(() => loadConfig()).not.toThrow();
   });
 
-  it('should throw on too short jwt secret', async () => {
-    vi.resetModules();
-    process.env = { ...originalEnv };
+  it('should throw on too short jwt secret', () => {
+    restoreEnv();
     process.env.NODE_ENV = 'production';
     process.env.BLATHER_SECURITY_JWTSECRET = 'short';
     process.env.BLATHER_SECURITY_SESSIONSECRET = 'b'.repeat(32);
     process.env.BLATHER_SECURITY_APIKEY = 'c'.repeat(24);
-    
-    const { loadConfig } = await import('../src/config');
+
     expect(() => loadConfig()).toThrow();
   });
 
-  it('should throw on production placeholder secrets', async () => {
-    vi.resetModules();
-    process.env = { ...originalEnv };
+  it('should throw on production placeholder secrets', () => {
+    restoreEnv();
+    delete process.env.BLATHER_SECURITY_JWTSECRET;
+    delete process.env.BLATHER_SECURITY_JWT_SECRET;
+    delete process.env.BLATHER_SECURITY_SESSIONSECRET;
+    delete process.env.BLATHER_SECURITY_SESSION_SECRET;
+    delete process.env.BLATHER_SECURITY_APIKEY;
+    delete process.env.BLATHER_SECURITY_API_KEY;
     process.env.NODE_ENV = 'production';
 
-    const { loadConfig } = await import('../src/config');
     expect(() => loadConfig()).toThrow(/production secrets must be set explicitly/i);
   });
 });

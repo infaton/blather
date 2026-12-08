@@ -96,7 +96,7 @@ export interface ConfigLoaderOptions { configPath?: string; envPrefix?: string; 
 
 export function loadConfig(options: ConfigLoaderOptions = {}): BlatherConfig {
   const { configPath = '/etc/blather/config.yaml', envPrefix = 'BLATHER_' } = options;
-  let config = { ...(process.env.NODE_ENV === 'production' ? productionDefaults : developmentDefaults) };
+  let config = deepMerge({}, process.env.NODE_ENV === 'production' ? productionDefaults : developmentDefaults);
   const yamlConfig = loadYamlConfig(configPath);
   if (Object.keys(yamlConfig).length > 0) config = deepMerge(config, yamlConfig);
   config = applyEnvOverrides(config, envPrefix);
