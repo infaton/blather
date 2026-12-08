@@ -5,19 +5,20 @@ import { join, dirname } from 'path';
 import { createHash } from 'crypto';
 import { loadConfig } from '../config';
 
-const paths = loadConfig().paths;
-const PROJECT_ROOT = paths.projectRoot;
-const OBSIDIAN_ROOT = paths.obsidianRoot;
+function projectPaths() {
+  return loadConfig().paths;
+}
 
 function ensureDir(filePath: string): void {
   mkdirSync(dirname(filePath), { recursive: true });
 }
 
 function resolvePath(relPath: string): string {
+  const paths = projectPaths();
   if (relPath.startsWith('Obsidian/')) {
-    return join(OBSIDIAN_ROOT, relPath.slice('Obsidian/'.length));
+    return join(paths.obsidianRoot, relPath.slice('Obsidian/'.length));
   }
-  return join(PROJECT_ROOT, relPath);
+  return join(paths.projectRoot, relPath);
 }
 
 function sha256Sync(content: string): string {
@@ -101,7 +102,7 @@ export const blatherTools = {
     }),
     execute: async ({ title, sections, timestamp, brand }) => {
       const ts = timestamp || new Date().toISOString().slice(0, 16).replace('T', ' ');
-      const logoPath = join(PROJECT_ROOT, 'assets/brand/blather-logo.jpg');
+      const logoPath = join(projectPaths().projectRoot, 'assets/brand/blather-logo.jpg');
       const logoBase64 = existsSync(logoPath) ? readFileSync(logoPath).toString('base64') : '';
       
       const html = `<!DOCTYPE html>
@@ -203,7 +204,7 @@ export const blatherTools = {
       const safeTitle = title.replace(/[<>:"|?*]/g, '_');
       const filename = `${safeTitle} — ${timestamp}.html`;
 
-      const reports = join(paths.dataDir, 'reports');
+      const reports = join(projectPaths().dataDir, 'reports');
       for (const folder of folders) {
         const dir = join(reports, folder);
         if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -220,7 +221,7 @@ export const blatherTools = {
     description: 'Read work-queue.json from Requirements',
     inputSchema: z.object({}),
     execute: async () => {
-      const path = join(PROJECT_ROOT, 'Requirements/work-queue.json');
+      const path = join(projectPaths().projectRoot, 'Requirements/work-queue.json');
       if (!existsSync(path)) {
         throw new Error(`Work queue not found: ${path}`);
       }
@@ -235,7 +236,7 @@ export const blatherTools = {
       queue: z.any(),
     }),
     execute: async ({ queue }) => {
-      const path = join(PROJECT_ROOT, 'Requirements/work-queue.json');
+      const path = join(projectPaths().projectRoot, 'Requirements/work-queue.json');
       writeFileSync(path, JSON.stringify(queue, null, 2));
       return { success: true, path };
     },

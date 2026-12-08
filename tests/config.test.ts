@@ -1,5 +1,5 @@
 import path from 'path';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { loadConfig } from '../src/config';
 
 const devRoot = path.join(process.cwd(), '.blather');
@@ -20,6 +20,10 @@ function restoreEnv(): void {
 beforeEach(() => {
   restoreEnv();
   process.env.NODE_ENV = 'development';
+});
+
+afterEach(() => {
+  restoreEnv();
 });
 
 describe('Config Module', () => {
