@@ -26,11 +26,13 @@ export const mastra = new Mastra({
   storage,
 });
 
-// Load plugins asynchronously
-loadAllPlugins({
+// Load plugins asynchronously and export the readiness promise
+export const mastraReady = loadAllPlugins({
   config: { plugins: config.plugins },
   mastra,
-}).then((registry: any) => {
+});
+
+mastraReady.then((registry: any) => {
   console.log('[Blather] Loaded plugins:', Array.from(registry.plugins.keys()).join(', '));
 }).catch((err: any) => {
   console.error('[Blather] Failed to load plugins:', err);

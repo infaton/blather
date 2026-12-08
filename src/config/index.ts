@@ -1,33 +1,66 @@
 import * as fs from 'fs';
-import * as path from 'path';
+import { parse } from 'yaml';
 import { BlatherConfigSchema, developmentDefaults, productionDefaults, type BlatherConfig } from './schema.js';
 
-let currentPath: string[] = [];
+const ENV_KEY_MAP: Record<string, string> = {
+  BLATHER_APP_NAME: 'app.name',
+  BLATHER_APP_VERSION: 'app.version',
+  BLATHER_APP_ENV: 'app.env',
+  BLATHER_APP_PORT: 'app.port',
+  BLATHER_APP_HOST: 'app.host',
+  BLATHER_PATHS_PROJECT_ROOT: 'paths.projectRoot',
+  BLATHER_PATHS_OBSIDIAN_ROOT: 'paths.obsidianRoot',
+  BLATHER_PATHS_DATA_DIR: 'paths.dataDir',
+  BLATHER_PATHS_LOG_DIR: 'paths.logDir',
+  BLATHER_PATHS_CONFIG_DIR: 'paths.configDir',
+  BLATHER_DATABASE_TYPE: 'database.type',
+  BLATHER_DATABASE_URL: 'database.url',
+  BLATHER_DATABASE_ID: 'database.id',
+  BLATHER_DATABASE_MIGRATIONS_DIR: 'database.migrationsDir',
+  BLATHER_SECURITY_JWT_SECRET: 'security.jwtSecret',
+  BLATHER_SECURITY_JWTSECRET: 'security.jwtSecret',
+  BLATHER_SECURITY_SESSION_SECRET: 'security.sessionSecret',
+  BLATHER_SECURITY_SESSIONSECRET: 'security.sessionSecret',
+  BLATHER_SECURITY_API_KEY: 'security.apiKey',
+  BLATHER_SECURITY_APIKEY: 'security.apiKey',
+  BLATHER_SECURITY_SESSION_TTL_HOURS: 'security.session.ttlHours',
+  BLATHER_SECURITY_SESSION_REMEMBER_ME_TTL_HOURS: 'security.session.rememberMeTtlHours',
+  BLATHER_SECURITY_SESSION_COOKIE_NAME: 'security.session.cookieName',
+  BLATHER_SECURITY_SESSION_COOKIE_SECURE: 'security.session.cookieSecure',
+  BLATHER_SECURITY_SESSION_COOKIE_SAME_SITE: 'security.session.cookieSameSite',
+  BLATHER_STORAGE_DATA_DIR: 'storage.dataDir',
+  BLATHER_STORAGE_LOG_DIR: 'storage.logDir',
+  BLATHER_STORAGE_UPLOAD_DIR: 'storage.uploadDir',
+  BLATHER_LOGGING_LEVEL: 'logging.level',
+  BLATHER_LOGGING_DIR: 'logging.dir',
+  BLATHER_LOGGING_MAX_FILES: 'logging.maxFiles',
+  BLATHER_LOGGING_MAX_SIZE: 'logging.maxSize',
+  BLATHER_EXTERNAL_NEO4J_ENABLED: 'external.neo4j.enabled',
+  BLATHER_EXTERNAL_NEO4J_URI: 'external.neo4j.uri',
+  BLATHER_EXTERNAL_NEO4J_USERNAME: 'external.neo4j.username',
+  BLATHER_EXTERNAL_NEO4J_PASSWORD: 'external.neo4j.password',
+  BLATHER_EXTERNAL_GRAPHITI_ENABLED: 'external.graphiti.enabled',
+  BLATHER_EXTERNAL_GRAPHITI_URL: 'external.graphiti.url',
+  BLATHER_EXTERNAL_GRAPHITI_API_KEY: 'external.graphiti.apiKey',
+  BLATHER_CODEMODE_ENABLED: 'codeMode.enabled',
+  BLATHER_CODEMODE_TIMEOUT: 'codeMode.timeout',
+  BLATHER_CODEMODE_MEMORY_LIMIT: 'codeMode.memoryLimit',
+  BLATHER_CODEMODE_SANDBOX: 'codeMode.sandbox',
+  BLATHER_BRAND_NAME: 'brand.name',
+  BLATHER_BRAND_TAGLINE: 'brand.tagline',
+  BLATHER_BRAND_LOGO_PATH: 'brand.logoPath',
+};
+
+const PRODUCTION_PLACEHOLDERS = new Set([
+  'prod-jwt-secret-change-in-production-min-32-chars',
+  'prod-session-secret-change-in-production-min-32-chars',
+  'prod-api-key-change-in-production',
+]);
 
 function loadYamlConfig(configPath: string): Record<string, any> {
   if (!fs.existsSync(configPath)) return {};
-  try { const content = fs.readFileSync(configPath, 'utf-8'); return parseYaml(content); }
+  try { const content = fs.readFileSync(configPath, 'utf-8'); return (parse(content) as Record<string, any>) || {}; }
   catch (e) { console.warn('[Config] Failed to parse ' + configPath + ': ' + e); return {}; }
-}
-
-function parseYaml(content: string): Record<string, any> {
-  const result: Record<string, any> = {};
-  let currentPath: string[] = [];
-  for (const line of content.split('\n')) {
-    const trimmed = line.trim(); if (!trimmed || trimmed.startsWith('#')) continue;
-    const indentMatch = line.match(/^(\s*)/); const indent = indentMatch ? indentMatch[1].length : 0; const level = Math.floor(indent / 2);
-    const keyValueMatch = trimmed.match(/^([^:]+):\s*(.*)$/); if (!keyValueMatch) continue;
-    const [, key, value] = keyValueMatch; const cleanKey = key.trim();
-    currentPath = currentPath.slice(0, level); currentPath.push(cleanKey);
-    let parsedValue: any = value.trim();
-    if (parsedValue.startsWith('"') && parsedValue.endsWith('"')) parsedValue = parsedValue.slice(1, -1);
-    else if (parsedValue.startsWith("'") && parsedValue.endsWith("'")) parsedValue = parsedValue.slice(1, -1);
-    else if (parsedValue === 'true') parsedValue = true;
-    else if (parsedValue === 'false') parsedValue = false;
-    else if (!isNaN(Number(parsedValue)) && parsedValue !== '') parsedValue = Number(parsedValue);
-    setNestedValue(result, currentPath, parsedValue);
-  }
-  return result;
 }
 
 function setNestedValue(obj: Record<string, any>, path: string[], value: any): void {
@@ -48,8 +81,8 @@ function deepMerge(target: any, source: any): any {
 function applyEnvOverrides(config: any, prefix = 'BLATHER_'): any {
   const result = { ...config };
   for (const [envKey, envValue] of Object.entries(process.env)) {
-    if (!envKey.startsWith('BLATHER_')) continue;
-    const configKey = envKey.slice('BLATHER_'.length).toLowerCase().replace(/_/g, '.');
+    if (!envKey.startsWith(prefix) || envValue === undefined) continue;
+    const configKey = ENV_KEY_MAP[envKey] || envKey.slice(prefix.length).toLowerCase().replace(/_/g, '.');
     let parsedValue: any = envValue;
     if (envValue === 'true') parsedValue = true;
     else if (envValue === 'false') parsedValue = false;
@@ -63,13 +96,18 @@ export interface ConfigLoaderOptions { configPath?: string; envPrefix?: string; 
 
 export function loadConfig(options: ConfigLoaderOptions = {}): BlatherConfig {
   const { configPath = '/etc/blather/config.yaml', envPrefix = 'BLATHER_' } = options;
-  const isProduction = process.env.NODE_ENV === 'production';
   let config = { ...(process.env.NODE_ENV === 'production' ? productionDefaults : developmentDefaults) };
   const yamlConfig = loadYamlConfig(configPath);
   if (Object.keys(yamlConfig).length > 0) config = deepMerge(config, yamlConfig);
-  config = applyEnvOverrides(config);
+  config = applyEnvOverrides(config, envPrefix);
   const result = BlatherConfigSchema.safeParse(config);
   if (!result.success) { const errors = result.error.errors.map(e => e.path.join('.') + ': ' + e.message).join('\n'); throw new Error('Config validation failed:\n' + errors); }
+  if (result.data.app.env === 'production') {
+    const { jwtSecret, sessionSecret, apiKey } = result.data.security;
+    if (PRODUCTION_PLACEHOLDERS.has(jwtSecret) || PRODUCTION_PLACEHOLDERS.has(sessionSecret) || PRODUCTION_PLACEHOLDERS.has(apiKey)) {
+      throw new Error('Config validation failed:\nproduction secrets must be set explicitly and cannot use placeholders');
+    }
+  }
   return result.data;
 }
 

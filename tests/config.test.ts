@@ -88,7 +88,7 @@ describe('Config Module', () => {
     expect(config.external.neo4j.enabled).toBe(true);
   });
 
-  it.skip('should parse number env vars', async () => {
+  it('should parse number env vars', async () => {
     vi.resetModules();
     process.env.BLATHER_CODEMODE_TIMEOUT = '120000';
     process.env.NODE_ENV = 'development';
@@ -112,7 +112,7 @@ describe('Config Validation', () => {
     expect(() => loadConfig()).not.toThrow();
   });
 
-  it.skip('should throw on too short jwt secret', async () => {
+  it('should throw on too short jwt secret', async () => {
     vi.resetModules();
     process.env = { ...originalEnv };
     process.env.NODE_ENV = 'production';
@@ -122,5 +122,14 @@ describe('Config Validation', () => {
     
     const { loadConfig } = await import('../src/config');
     expect(() => loadConfig()).toThrow();
+  });
+
+  it('should throw on production placeholder secrets', async () => {
+    vi.resetModules();
+    process.env = { ...originalEnv };
+    process.env.NODE_ENV = 'production';
+
+    const { loadConfig } = await import('../src/config');
+    expect(() => loadConfig()).toThrow(/production secrets must be set explicitly/i);
   });
 });

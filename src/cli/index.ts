@@ -6,6 +6,7 @@ import { Command } from 'commander';
 import pkg from '../../package.json' with { type: 'json' };
 import { approve, askDoor, loadApprovals } from '../local/approval';
 import { doorReport } from '../local/doors';
+import { mastraReady } from '../mastra';
 import { probeModel } from '../local/model';
 import { parseRoles, runTalk } from '../local/talk';
 import {
@@ -126,6 +127,7 @@ program
   .argument('[code]', 'TypeScript code to execute')
   .option('-f, --file <path>', 'Read code from file')
   .action(async (code: string | undefined, options: { file?: string }) => {
+    await mastraReady;
     let codeToRun = code;
     if (options.file) codeToRun = fs.readFileSync(options.file, 'utf-8');
     if (!codeToRun) {
@@ -314,6 +316,7 @@ program
   .command('doctor')
   .description('Check the local notebook and the database')
   .action(async () => {
+    await mastraReady;
     let failed = false;
     console.log('BLATHER health check');
     try {

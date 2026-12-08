@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createPluginRegistry, loadPlugins, BlatherPlugin } from '../plugins/index';
-import { Mastra } from '@mastra/core';
 
 describe('Plugin System', () => {
   it('should create plugin registry', () => {
@@ -68,8 +67,8 @@ describe('Plugin System', () => {
 });
 
 describe('Plugin Loading', () => {
-  it.skip('should load plugins in dependency order', async () => {
-    const mastra = new Mastra({ tools: {}, storage: {} as any });
+  it('should load plugins in dependency order', async () => {
+    const mastra = { tools: {}, storage: {} } as any;
     const registry = createPluginRegistry();
     
     const loadOrder: string[] = [];
@@ -100,8 +99,8 @@ describe('Plugin Loading', () => {
     expect(loadOrder).toEqual(['a', 'b', 'c']);
   });
 
-  it.skip('should skip disabled plugins', async () => {
-    const mastra = new Mastra({ tools: {}, storage: {} as any });
+  it('should skip disabled plugins', async () => {
+    const mastra = { tools: {}, storage: {} } as any;
     const registry = createPluginRegistry();
     
     const loadOrder: string[] = [];
@@ -120,8 +119,8 @@ describe('Plugin Loading', () => {
     expect(loadOrder).toEqual(['a']);
   });
 
-  it.skip('should throw when dependency is disabled', async () => {
-    const mastra = new Mastra({ tools: {}, storage: {} as any });
+  it('should throw when dependency is disabled', async () => {
+    const mastra = { tools: {}, storage: {} } as any;
     const registry = createPluginRegistry();
     
     const pluginA: BlatherPlugin = { name: 'a', version: '1.0.0', setup: vi.fn(), dependencies: [] };

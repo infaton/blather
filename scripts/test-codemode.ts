@@ -1,6 +1,7 @@
-import { mastra } from '../src/mastra';
+import { mastra, mastraReady } from '../src/mastra';
 import { neo4jMcpClient } from '../src/mcp/clients/neo4j-client';
 import { graphitiMcpClient } from '../src/mcp/clients/graphiti-client';
+import { initProject } from '../src/local/store';
 
 // Initialize MCP clients before tests
 neo4jMcpClient.connect().catch(() => {});
@@ -12,7 +13,8 @@ async function waitForPlugins(): Promise<void> {
 }
 
 async function testCodeMode() {
-  await waitForPlugins();
+  initProject(process.cwd());
+  await mastraReady;
   
   console.log('🧪 Testing BLATHER Code Mode...');
   
@@ -122,8 +124,8 @@ async function testCodeMode() {
     console.error('❌ Error:', e.message);
   }
 
-  // Test 8: Create project (MCP server tool - not yet wired)
-  console.log('\n🆕 Test 8: Create project (MCP server - expected to fail)');
+  // Test 8: Create project (MCP server tool)
+  console.log('\n🆕 Test 8: Create project (MCP server)');
   try {
     const result = await execute(`
       const project = await blather.tools.project.createProject({
@@ -138,7 +140,7 @@ async function testCodeMode() {
     `);
     console.log('✅ Result:', JSON.stringify(result, null, 2));
   } catch (e: any) {
-    console.error('❌ Error (expected - MCP server tools not wired):', e.message);
+    console.error('❌ Error:', e.message);
   }
 
   console.log('\n✨ BLATHER Code Mode tests completed');

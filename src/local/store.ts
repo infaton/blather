@@ -111,7 +111,7 @@ function remember(state: LocalState, type: string, title: string): void {
 
 export function initProject(root = process.cwd()): string[] {
   const created: string[] = [];
-  for (const folder of ['.blather', '.blather/data', '.blather/logs', '.blather/config']) {
+  for (const folder of ['.blather', '.blather/data', '.blather/logs', '.blather/config', '.blather/Requirements', '.blather/obsidian']) {
     const dir = path.join(root, folder);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -122,6 +122,16 @@ export function initProject(root = process.cwd()): string[] {
   if (!fs.existsSync(file)) {
     saveState(emptyState(), root);
     created.push(file);
+  }
+  const queueFile = path.join(root, '.blather', 'Requirements', 'work-queue.json');
+  if (!fs.existsSync(queueFile)) {
+    fs.writeFileSync(queueFile, JSON.stringify({ project: 'BLATHER', state: 'new', rows: [] }, null, 2));
+    created.push(queueFile);
+  }
+  const obsidianIndex = path.join(root, '.blather', 'obsidian', '00-BLATHER-индекс.md');
+  if (!fs.existsSync(obsidianIndex)) {
+    fs.writeFileSync(obsidianIndex, '# BLATHER\n\nЛокальная тетрадь готова.\n');
+    created.push(obsidianIndex);
   }
   return created;
 }
