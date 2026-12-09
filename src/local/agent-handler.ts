@@ -78,10 +78,9 @@ export class Agent {
 
     this.eventBus = getEventBus();
     this.eventMap = getEventMap(this.eventBus);
-    this.automaton = new (require('./automaton.js').Automaton)(this.eventBus.getStore());
+    this.automaton = new Automaton(this.eventBus.getStore());
     this.eventStore = this.eventBus.getStore();
-    const { getSubscriptionRegistry } = require('./subscriptions.js');
-    this.registry = getSubscriptionRegistry(this.eventBus);
+    this.registry = getSubscriptionRegistry();
   }
 
   async subscribe(config: AgentSubscriptionConfig): Promise<string> {

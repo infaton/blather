@@ -49,10 +49,7 @@ export class EventMap {
 
   constructor(eventBus?: any, registry?: any) {
     this.eventBus = eventBus || getEventBus();
-    this.registry = registry || (() => {
-      const { getSubscriptionRegistry } = require('./subscriptions.js');
-      return getSubscriptionRegistry();
-    })();
+    this.registry = registry || getSubscriptionRegistry();
   }
 
   // ============================================================

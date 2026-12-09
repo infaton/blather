@@ -2,7 +2,7 @@ import { EventBus, getEventBus } from './event-bus.js';
 import { EventMap, getEventMap } from './event-map.js';
 import { SubscriptionRegistry, getSubscriptionRegistry } from './subscriptions.js';
 import { Automaton, getAutomaton } from './automaton.js';
-import { Agent, AgentRegistry, getAgentRegistry, AgentConfig, AgentSubscriptionConfig } from './agent-handler.js';
+import { Agent, AgentRegistry, getAgentRegistry, AgentConfig, AgentSubscriptionConfig, createAgent, agentTemplates } from './agent-handler.js';
 import { TemplateExecutor, getTemplateExecutor, ProcessTemplateRegistry, getTemplateRegistry } from './process-templates.js';
 import { createEvent, BaseEvent, Subscription, QualityGate, ProcessDefinition } from './events.js';
 import { conditions, qualityGates, retryPolicies } from './subscriptions.js';
@@ -228,12 +228,11 @@ export class Orchestrator {
   // ============================================================
 
   private async startBuiltInAgents(): Promise<void> {
-    const { agentTemplates } = require('./agent-handler.js');
-    const agentRegistry = require('./agent-handler.js').getAgentRegistry();
+    const agentRegistry = getAgentRegistry();
 
     // Start logger agent
     const logger = agentTemplates.logger('system-logger');
-    const loggerAgent = require('./agent-handler.js').createAgent(logger);
+    const loggerAgent = createAgent(logger);
     loggerAgent.subscribe({
       eventType: '*',
       handler: async (event: any) => [
@@ -243,7 +242,7 @@ export class Orchestrator {
 
     // Start mapper agent
     const mapper = agentTemplates.mapper('system-mapper');
-    const mapperAgent = require('./agent-handler.js').createAgent(mapper);
+    const mapperAgent = createAgent(mapper);
     await mapperAgent.subscribe({
       eventType: 'task.created',
       handler: async (event: any, ctx: any) => {
@@ -258,8 +257,7 @@ export class Orchestrator {
   }
 
   async registerAgent(payload: { config: AgentConfig }): Promise<void> {
-    const { agentHandler } = require('./agent-handler.js');
-    const agent = require('./agent-handler.js').createAgent(payload.config);
+    const agent = createAgent(payload.config);
     this.agentRegistry.register(agent);
 
     // Update state
@@ -433,7 +431,7 @@ export class Orchestrator {
       process.status.status = 'running';
       process.status.updatedAt = new Date().toISOString();
 
-      const result = await require('./process-templates.js').getTemplateExecutor().execute(
+      const result = await getTemplateExecutor().execute(
         process.templateId,
         input,
         { maxAttempts: 3 }

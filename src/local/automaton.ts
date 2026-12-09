@@ -14,6 +14,7 @@ import {
   createEvent,
 } from './events.js';
 import { v4 as uuidv4 } from 'uuid';
+import { getEventBus } from './event-bus.js';
 
 // ============================================================
 // AUTOMATON — исполнитель процессов с quality gates и ретраями
@@ -57,6 +58,7 @@ export class Automaton {
       onStepComplete?: (stepId: string, output: unknown) => void;
     } = {}
   ): Promise<ProcessResult> {
+    console.log('[RUN] runProcess called:', processId);
     const def = this.processDefinitions.get(processId);
     if (!def) {
       return {
@@ -84,20 +86,24 @@ export class Automaton {
 
     try {
       while (attempt <= maxAttempts) {
+        console.log('[RUN] While loop attempt:', attempt, 'maxAttempts:', maxAttempts);
         if (combinedSignal.aborted) {
+          console.log('[RUN] Signal aborted');
           return { success: false, error: 'Aborted', attempts: attempt, durationMs: Date.now() - startTime, stepResults: accumulatedResults };
         }
 
         try {
+          console.log('[RUN] Running steps:', def.steps.length);
           // Run all steps sequentially
           for (const step of def.steps) {
+            console.log('[RUN] Processing step:', step.id);
             if (combinedSignal.aborted) throw new Error('Aborted');
 
             // Validate step input
             if (step.inputSchema) {
               const validation = step.inputSchema.safeParse(accumulatedResults);
               if (!validation.success) {
-                throw new Error(`Step ${step.id} input validation failed: ${validation.error.message}`);
+                throw new Error(`Step ${step.id} input validation failed: ${validation.error?.message || 'Unknown error'}`);
               }
             }
 
@@ -121,7 +127,7 @@ export class Automaton {
             if (step.outputSchema) {
               const validation = step.outputSchema.safeParse(stepOutput);
               if (!validation.success) {
-                throw new Error(`Step ${step.id} output validation failed: ${validation.error.message}`);
+                throw new Error(`Step ${step.id} output validation failed: ${validation.error?.message || 'Unknown error'}`);
               }
             }
 
@@ -144,7 +150,7 @@ export class Automaton {
 
           const gateResults = await this.runQualityGates(mergedEvent, processId, 1);
 
-          if (this.allRequiredGatesPassed(gateResults)) {
+          if (this.allRequiredGatesPassed(gateResults, def)) {
             // Success - create target event
             const targetEvent = createEvent(
               targetEventType,
@@ -183,6 +189,7 @@ export class Automaton {
             stepResults: accumulatedResults,
           };
         } catch (error) {
+          console.log('[RUN] Caught error:', error instanceof Error ? error.message : String(error));
           lastError = error instanceof Error ? error.message : String(error);
           if (attempt < maxAttempts) {
             const delay = this.calculateDelay(attempt, def.retryPolicy);
@@ -190,6 +197,8 @@ export class Automaton {
             attempt++;
             continue;
           }
+          // No more attempts left, break out of the loop
+          break;
         }
       }
 
@@ -470,13 +479,13 @@ let globalAutomaton: Automaton | null = null;
 
 export function getAutomaton(): Automaton {
   if (!globalAutomaton) {
-    globalAutomaton = new Automaton(require('./event-bus.js').getEventBus().getStore());
+    globalAutomaton = new Automaton(getEventBus().getStore());
   }
   return globalAutomaton;
 }
 
 export function createAutomaton(store?: any): Automaton {
-  return new Automaton(store || require('./event-bus.js').getEventBus().getStore());
+  return new Automaton(store || getEventBus().getStore());
 }
 
 export { builtInQualityGates } from './events.js';

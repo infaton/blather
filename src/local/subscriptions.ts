@@ -381,7 +381,7 @@ let globalRegistry: SubscriptionRegistry | null = null;
 
 export function getSubscriptionRegistry(): SubscriptionRegistry {
   if (!globalRegistry) {
-    const bus = require('./event-bus.js').getEventBus();
+    const bus = getEventBus();
     globalRegistry = new SubscriptionRegistry(bus);
   }
   return globalRegistry;

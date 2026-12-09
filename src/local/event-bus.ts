@@ -169,6 +169,8 @@ export class EventBus extends EventEmitter {
 
   private async onEvent(event: BaseEvent): Promise<void> {
     this.emit('event', event);
+    // Also emit by event type for direct pub/sub
+    this.emit(event.type, event);
 
     // Find matching subscriptions
     const sourceSubs = this.subscriptionsBySource.get(event.type) || new Set();
