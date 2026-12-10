@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { caseDir } from './cases';
 import { findDoor } from './doors';
 
 export type ApprovalKind = 'read' | 'write' | 'money';
@@ -17,6 +18,7 @@ export interface Approval {
   caseId?: string;
   episodeId?: string;
   role?: string;
+  localFile?: string;
 }
 
 export interface ApprovalLink {
@@ -81,6 +83,23 @@ export function approve(id: string, root = process.cwd()): Approval {
   item.status = 'approved';
   item.sent = false;
   item.decidedAt = new Date().toISOString();
+  keepAnswer(item, root);
   save(items, root);
   return item;
+}
+
+function keepAnswer(item: Approval, root: string): void {
+  if (!item.caseId || item.caseId.includes('/') || item.caseId.includes('..')) return;
+  const dir = caseDir(root, item.caseId);
+  if (!fs.existsSync(path.join(dir, 'project.json'))) return;
+  fs.mkdirSync(path.join(dir, 'answers'), { recursive: true });
+  const relative = 'answers/ответ.txt';
+  fs.writeFileSync(path.join(dir, relative), [
+    item.summary.trim(),
+    '',
+    `Подтверждено: ${item.decidedAt ?? ''}`,
+    'Этот файл только в папке дела. В 1С, в код и в деньги ничего не отправлено.',
+    '',
+  ].join('\n'));
+  item.localFile = relative;
 }

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { approve, askDoor, loadApprovals } from '../src/local/approval';
 import { doorReport } from '../src/local/doors';
 import { loadEpisodes, searchEpisodes } from '../src/local/memory';
+import { createProject } from '../src/local/store';
 import { runTalk } from '../src/local/talk';
 
 const roots: string[] = [];
@@ -71,7 +72,23 @@ describe('local kit', () => {
     const decided = approve(pending.id, root);
     expect(decided.status).toBe('approved');
     expect(decided.sent).toBe(false);
+    expect(decided.localFile).toBeUndefined();
     expect(loadApprovals(root)[0].sent).toBe(false);
+  });
+
+  it('keeps the confirmed answer as a file in the case folder', () => {
+    const root = tempRoot();
+    const project = createProject('Заказы', 'Последние заказы', root, 'Пять последних заказов');
+    const pending = askDoor('chatmcp', 'write', 'Проверенный ответ по заказам', root, {
+      caseId: project.id,
+      role: 'Проверка',
+    });
+    const decided = approve(pending.id, root);
+    expect(decided.sent).toBe(false);
+    expect(decided.localFile).toBe('answers/ответ.txt');
+    const text = fs.readFileSync(path.join(root, 'projects', project.id, decided.localFile ?? ''), 'utf8');
+    expect(text).toContain('Проверенный ответ по заказам');
+    expect(text).toContain('В 1С, в код и в деньги ничего не отправлено');
   });
 
   it('reads a door without pretending the folder was opened', () => {

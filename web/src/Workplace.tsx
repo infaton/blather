@@ -29,6 +29,7 @@ interface Approval {
   summary: string;
   status: 'noted' | 'pending' | 'approved';
   role?: string;
+  localFile?: string;
 }
 
 interface CaseDetail {
@@ -36,12 +37,6 @@ interface CaseDetail {
   episodes: Episode[];
   approvals: Approval[];
 }
-
-const DOORS: Record<string, string> = {
-  chatmcp: 'окно клиента',
-  indevra: 'завод кода',
-  eventcode: 'деньги',
-};
 
 function explain(error: string): string {
   if (error.includes('already exists')) return 'Дело с таким названием уже есть.';
@@ -147,7 +142,13 @@ export default function Workplace() {
       const response = await fetch('/api/talk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ task, caseId: detail.case.id, name: detail.case.name, rounds: 1, replicas: 1 }),
+        body: JSON.stringify({
+          task,
+          caseId: detail.case.id,
+          name: detail.case.name,
+          rounds: Math.min(2, detail.case.constraints.maxRounds || 1),
+          replicas: 1,
+        }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Модель не ответила');
@@ -173,8 +174,10 @@ export default function Workplace() {
 
   const current = detail?.case;
   const episodes = [...(detail?.episodes ?? [])].reverse();
+  const answer = (detail?.episodes ?? []).find((item) => item.role === 'Проверка') ?? null;
   const pending = (detail?.approvals ?? []).filter((item) => item.status === 'pending');
   const decided = (detail?.approvals ?? []).filter((item) => item.status === 'approved');
+  const rounds = Math.min(2, current?.constraints.maxRounds || 1);
 
   return (
     <div className="app">
@@ -231,7 +234,7 @@ export default function Workplace() {
               <h1>{current.name}</h1>
               <div className="meta">
                 <span>Версия {current.currentVersion || '—'}</span>
-                <span>до {current.constraints.maxRoles} ролей и {current.constraints.maxRounds} кругов</span>
+                <span>Черновик и проверка, {rounds === 1 ? 'один круг' : 'два круга'}</span>
                 <span>{stamp(current.updatedAt)}</span>
               </div>
               <section className="section">
@@ -243,8 +246,7 @@ export default function Workplace() {
                 ))}
               </section>
               <section className="section">
-                <p className="kicker">Разговор</p>
-                <p className="note">Черновик предлагает ответ. Проверка говорит, что должен подтвердить человек. Это и есть память дела.</p>
+                <p className="kicker">Ответ</p>
                 <form className="stack" onSubmit={talk}>
                   <label htmlFor="task">Что сделать сейчас</label>
                   <textarea id="task" value={task} onChange={(event) => setTask(event.target.value)} required />
@@ -254,6 +256,29 @@ export default function Workplace() {
                     </button>
                   </div>
                 </form>
+                {answer ? (
+                  <article className="reply">
+                    <span className="role">Проверка · круг {answer.round}</span>
+                    <div>{answer.content}</div>
+                  </article>
+                ) : (
+                  <p className="note">Ответа ещё нет. Сначала говорит черновик, затем проверка.</p>
+                )}
+                {pending.map((item) => (
+                  <div className="decision" key={item.id}>
+                    <p>Это слово проверки. «Да» оставит текст файлом в папке дела. В 1С, в код и в деньги он не уйдёт.</p>
+                    {item.summary !== answer?.content && <blockquote className="quote">{item.summary}</blockquote>}
+                    <button className="primary" type="button" onClick={() => confirm(item.id)}>Да, подтверждаю</button>
+                  </div>
+                ))}
+                {decided.map((item) => (
+                  <p className="note" key={item.id}>
+                    Подтверждено.{item.localFile ? ` Файл в папке дела: ${item.localFile}.` : ''} В 1С, в код и в деньги ничего не ушло.
+                  </p>
+                ))}
+              </section>
+              <section className="section">
+                <p className="kicker">Разговор</p>
                 {episodes.length === 0 ? (
                   <p className="note">Разговора ещё не было.</p>
                 ) : episodes.map((episode) => (
@@ -261,22 +286,6 @@ export default function Workplace() {
                     <span className="role">{episode.role} · круг {episode.round}</span>
                     <div>{episode.content}</div>
                   </article>
-                ))}
-              </section>
-              <section className="section">
-                <p className="kicker">Решение человека</p>
-                {pending.length === 0 && decided.length === 0 && (
-                  <p className="note">После проверки здесь появится «да». Пока его нет, наружу ничего не уходит.</p>
-                )}
-                {pending.map((item) => (
-                  <div className="decision" key={item.id}>
-                    <p>Подтвердить реплику «{item.role || 'Проверка'}» для двери «{DOORS[item.door] || item.door}». В 1С, в код и в деньги это не уйдёт.</p>
-                    <blockquote className="quote">{item.summary}</blockquote>
-                    <button className="primary" type="button" onClick={() => confirm(item.id)}>Да, подтверждаю</button>
-                  </div>
-                ))}
-                {decided.map((item) => (
-                  <p className="note" key={item.id}>Подтверждено. В 1С, в код и в деньги ничего не ушло.</p>
                 ))}
               </section>
             </div>
