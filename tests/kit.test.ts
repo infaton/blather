@@ -43,6 +43,10 @@ describe('local kit', () => {
 
     expect(result.replies).toHaveLength(2);
     expect(result.replies[1].content).toContain('Ничего не записано');
+    expect(result.approval?.status).toBe('pending');
+    expect(result.approval?.sent).toBe(false);
+    expect(result.approval?.role).toBe('Проверка');
+    expect(result.approval?.episodeId).toBe(result.replies[1].episodeId);
     expect(loadEpisodes(root)).toHaveLength(2);
     expect(searchEpisodes('записано', root)).toHaveLength(2);
     expect(seen[1]).toContain('Черновик');

@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { getCase, listCases } from '../src/local/cases';
 import {
   createProject,
   createWorld,
@@ -49,6 +50,35 @@ describe('local notebook', () => {
     expect(statsOf(loadState(root)).worlds).toBe(1);
   });
 
+  it('keeps version 1 in the case folder and repairs a card that forgot it', () => {
+    const root = tempRoot();
+    const project = createProject('Site', 'A local site', root, 'Последние заказы');
+    expect(getCase(root, project.id)?.currentVersion).toBe(1);
+    expect(getCase(root, project.id)?.materials[0]?.content).toBe('Последние заказы');
+
+    const brokenDir = path.join(root, 'projects', 'blather-broken');
+    fs.mkdirSync(path.join(brokenDir, 'versions'), { recursive: true });
+    fs.writeFileSync(path.join(brokenDir, 'versions', 'v1.json'), JSON.stringify({
+      version: 1,
+      sha256: 'abc',
+      createdAt: '2026-12-07T00:00:00.000Z',
+    }));
+    fs.writeFileSync(path.join(brokenDir, 'project.json'), JSON.stringify({
+      id: 'blather-broken',
+      name: 'Test Project',
+      description: 'A test project for BLATHER',
+      materials: [{ type: 'text', content: 'Test material content', source: 'user' }],
+      versions: [],
+      currentVersion: 0,
+      createdAt: '2026-12-07T00:00:00.000Z',
+      updatedAt: '2026-12-07T00:00:00.000Z',
+    }));
+    const repaired = listCases(root).find((item) => item.id === 'blather-broken');
+    expect(repaired?.currentVersion).toBe(1);
+    expect(repaired?.versions).toHaveLength(1);
+    expect(repaired?.materials[0]?.content).toBe('Test material content');
+  });
+
   it('serves the notebook over the local API', async () => {
     const root = tempRoot();
     const server = await startLocalServer({ port: 0, host: '127.0.0.1', root });
@@ -66,6 +96,20 @@ describe('local notebook', () => {
       const listed = await fetch(`http://127.0.0.1:${port}/api/projects`);
       const projects = await listed.json() as Array<{ name: string }>;
       expect(projects.map((item) => item.name)).toEqual(['From the screen']);
+      const opened = await fetch(`http://127.0.0.1:${port}/api/cases`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Заказы', description: 'Последние заказы поставщику', material: 'Пять последних заказов' }),
+      });
+      expect(opened.status).toBe(201);
+      const record = await opened.json() as { id: string; currentVersion: number; materials: Array<{ content: string }> };
+      expect(record.currentVersion).toBe(1);
+      expect(record.materials[0]?.content).toBe('Пять последних заказов');
+      const detail = await fetch(`http://127.0.0.1:${port}/api/cases/${record.id}`);
+      const body = await detail.json() as { case: { name: string }; episodes: unknown[]; approvals: unknown[] };
+      expect(body.case.name).toBe('Заказы');
+      expect(body.episodes).toEqual([]);
+      expect(body.approvals).toEqual([]);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     }

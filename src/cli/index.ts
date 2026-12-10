@@ -108,7 +108,7 @@ program
       '--compile',
       `--target=${chosen.target}`,
       `--outfile=${chosen.outfile}`,
-      'src/mastra.ts',
+      'src/cli/index.ts',
     ]);
     process.exit(code);
   });

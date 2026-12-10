@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { askDoor, type Approval } from './approval';
 import { completeChat, type ChatMessage } from './model';
 import { rememberEpisode } from './memory';
 import { addNotebookEpisode, createWorld, setWorldStatus } from './store';
@@ -42,12 +43,13 @@ function bounded(value: number | undefined, fallback: number, max: number, label
 export async function runTalk(input: {
   task: string;
   name?: string;
+  caseId?: string;
   roles?: TalkRole[];
   rounds?: number;
   replicas?: number;
   root?: string;
   complete?: Completer;
-}): Promise<{ worldId: string; runId: string; replies: TalkReply[] }> {
+}): Promise<{ worldId: string; runId: string; replies: TalkReply[]; approval: Approval | null }> {
   const task = input.task.trim();
   if (!task) throw new Error('The client task is empty');
   const root = input.root ?? process.cwd();
@@ -56,7 +58,8 @@ export async function runTalk(input: {
   const rounds = bounded(input.rounds, 1, 10, 'Rounds');
   const replicas = bounded(input.replicas, 1, 4, 'Replicas');
   const complete = input.complete ?? ((messages) => completeChat(messages, { maxTokens: 700, timeoutMs: 120000 }));
-  const world = createWorld(input.name?.trim() || task.slice(0, 80), '', replicas, rounds, root);
+  const caseId = input.caseId?.trim() || '';
+  const world = createWorld(input.name?.trim() || task.slice(0, 80), caseId, replicas, rounds, root);
   const runId = crypto.randomUUID();
   const replies: TalkReply[] = [];
   const said: string[] = [];
@@ -77,7 +80,7 @@ export async function runTalk(input: {
           ];
           const answer = await complete(messages);
           const episode = rememberEpisode({
-            projectId: world.project || 'local',
+            projectId: caseId || world.project || 'local',
             runId,
             replicaId: `replica-${replica}`,
             round,
@@ -104,5 +107,19 @@ export async function runTalk(input: {
   }
 
   setWorldStatus(world.id, 'Answered', root);
-  return { worldId: world.id, runId, replies };
+  let check: TalkReply | undefined;
+  for (let index = replies.length - 1; index >= 0; index -= 1) {
+    if (replies[index].role === 'Проверка') {
+      check = replies[index];
+      break;
+    }
+  }
+  const approval = check
+    ? askDoor('chatmcp', 'write', check.content, root, {
+      caseId: caseId || undefined,
+      episodeId: check.episodeId,
+      role: check.role,
+    })
+    : null;
+  return { worldId: world.id, runId, replies, approval };
 }

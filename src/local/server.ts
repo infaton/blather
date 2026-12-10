@@ -1,5 +1,6 @@
 import http from 'http';
 import { approve, askDoor, loadApprovals } from './approval';
+import { getCase, listCases } from './cases';
 import { doorReport } from './doors';
 import { loadEpisodes } from './memory';
 import { probeModel } from './model';
@@ -58,6 +59,41 @@ export function startLocalServer(options: ServerOptions = {}): Promise<http.Serv
       }
       if (req.method === 'GET' && url.pathname === '/api/activity') {
         send(res, 200, loadState(root).activity);
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/desk') {
+        send(res, 200, {
+          model: await probeModel(1500),
+          doors: doorReport(),
+          cases: listCases(root),
+        });
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/cases') {
+        send(res, 200, listCases(root));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/cases') {
+        const body = JSON.parse((await readBody(req)) || '{}') as { name?: string; description?: string; material?: string };
+        const phrase = String(body.material ?? body.description ?? '');
+        const project = createProject(String(body.name ?? ''), String(body.description ?? phrase), root, phrase);
+        const record = getCase(root, project.id);
+        send(res, 201, record);
+        return;
+      }
+      const caseMatch = url.pathname.match(/^\/api\/cases\/([^/]+)$/);
+      if (req.method === 'GET' && caseMatch) {
+        const id = decodeURIComponent(caseMatch[1]);
+        const item = getCase(root, id);
+        if (!item) {
+          send(res, 404, { error: 'Дело не найдено' });
+          return;
+        }
+        send(res, 200, {
+          case: item,
+          episodes: loadEpisodes(root).filter((episode) => episode.projectId === id),
+          approvals: loadApprovals(root).filter((itemApproval) => itemApproval.caseId === id),
+        });
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/projects') {
@@ -128,6 +164,7 @@ export function startLocalServer(options: ServerOptions = {}): Promise<http.Serv
         const body = JSON.parse((await readBody(req)) || '{}') as {
           task?: string;
           name?: string;
+          caseId?: string;
           roles?: string;
           rounds?: number;
           replicas?: number;
@@ -135,6 +172,7 @@ export function startLocalServer(options: ServerOptions = {}): Promise<http.Serv
         const result = await runTalk({
           task: String(body.task ?? ''),
           name: body.name,
+          caseId: body.caseId,
           roles: body.roles ? parseRoles(body.roles) : undefined,
           rounds: body.rounds,
           replicas: body.replicas,
@@ -164,6 +202,16 @@ export function startLocalServer(options: ServerOptions = {}): Promise<http.Serv
           graphiti: 'off',
           memory: 'local-file',
           studio: 'not-included',
+        });
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/system') {
+        send(res, 200, {
+          nodeVersion: process.version,
+          platform: process.platform,
+          arch: process.arch,
+          memoryMb: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
+          uptimeMinutes: Math.floor(process.uptime() / 60),
         });
         return;
       }

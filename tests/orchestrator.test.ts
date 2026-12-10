@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createEventBus, getEventBus, EventBus } from '../src/local/event-bus.js';
 import { Orchestrator, getOrchestrator, createOrchestrator, OrchestratorConfig, Task } from '../src/local/orchestrator.js';
 import { createEventBus as createEventBusFn } from '../src/local/event-bus.js';
@@ -14,7 +14,6 @@ describe('Orchestrator Core', () => {
   let eventBus: any;
 
   beforeEach(async () => {
-    vi.resetModules();
     const { createOrchestrator: createOrch } = await import('../src/local/orchestrator.js');
     orchestrator = createOrch();
   });
@@ -23,7 +22,6 @@ describe('Orchestrator Core', () => {
     if (orchestrator && orchestrator.state.status !== 'stopped') {
       await orchestrator.stop();
     }
-    vi.resetModules();
   });
 
   describe('Orchestrator Lifecycle', () => {
@@ -68,7 +66,6 @@ describe('Orchestrator Core', () => {
     let orch: any;
 
     beforeEach(async () => {
-      vi.resetModules();
       const { createOrchestrator: createOrch } = await import('../src/local/orchestrator.js');
       orch = createOrch({ autoStartAgents: false });
     });
@@ -97,10 +94,10 @@ describe('Orchestrator Core', () => {
     it('should find subscriptions by source and target', async () => {
       const { createOrchestrator: createOrch } = await import('../src/local/orchestrator.js');
       const { createEventBus } = await import('../src/local/event-bus.js');
-      const testRoot = '/tmp/test-subscriptions-' + Date.now();
+      const testRoot = `/tmp/test-subscriptions-${crypto.randomUUID()}`;
       const bus = createEventBus(testRoot);
       const registry = new SubscriptionRegistry(bus);
-      
+
       registry.createAndRegister('sub1', 'a', 'b');
       registry.createAndRegister('sub2', 'a', 'c');
       registry.createAndRegister('sub3', 'b', 'c');
@@ -115,10 +112,10 @@ describe('Orchestrator Core', () => {
     it('should build graph', async () => {
       const { createOrchestrator: createOrch } = await import('../src/local/orchestrator.js');
       const { createEventBus } = await import('../src/local/event-bus.js');
-      const testRoot = '/tmp/test-subscriptions-' + Date.now();
+      const testRoot = `/tmp/test-subscriptions-${crypto.randomUUID()}`;
       const bus = createEventBus(testRoot);
       const registry = new SubscriptionRegistry(bus);
-      
+
       registry.createAndRegister('sub1', 'a', 'b');
       registry.createAndRegister('sub2', 'b', 'c');
 

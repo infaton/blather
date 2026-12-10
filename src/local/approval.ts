@@ -14,6 +14,15 @@ export interface Approval {
   sent: false;
   createdAt: string;
   decidedAt?: string;
+  caseId?: string;
+  episodeId?: string;
+  role?: string;
+}
+
+export interface ApprovalLink {
+  caseId?: string;
+  episodeId?: string;
+  role?: string;
 }
 
 function file(root: string): string {
@@ -33,7 +42,13 @@ function save(items: Approval[], root: string): void {
   fs.writeFileSync(target, JSON.stringify(items, null, 2));
 }
 
-export function askDoor(doorId: string, kind: ApprovalKind, summary: string, root = process.cwd()): Approval {
+export function askDoor(
+  doorId: string,
+  kind: ApprovalKind,
+  summary: string,
+  root = process.cwd(),
+  link: ApprovalLink = {},
+): Approval {
   const door = findDoor(doorId);
   const text = summary.trim();
   if (!text) throw new Error('Say what should be done');
@@ -48,6 +63,9 @@ export function askDoor(doorId: string, kind: ApprovalKind, summary: string, roo
     status: kind === 'read' ? 'noted' : 'pending',
     sent: false,
     createdAt: new Date().toISOString(),
+    caseId: link.caseId,
+    episodeId: link.episodeId,
+    role: link.role,
   };
   const items = loadApprovals(root);
   items.unshift(item);

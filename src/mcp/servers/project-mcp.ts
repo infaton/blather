@@ -44,36 +44,36 @@ projectMcpServer.tool(
     mkdirSync(join(projectPath, 'materials'), { recursive: true });
     mkdirSync(join(projectPath, 'versions'), { recursive: true });
 
-    const project = {
-      id: projectId,
-      name: args.name,
-      description: args.description || '',
-      materials: args.materials,
-      constraints: args.constraints || { maxRoles: 12, maxRounds: 6, maxTokens: 8000 },
-      versions: [],
-      currentVersion: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    writeFileSync(join(projectPath, 'project.json'), JSON.stringify(project, null, 2));
-
-    // Save materials
-    for (const [i, material] of args.materials.entries()) {
-      const materialPath = join(projectPath, 'materials', `material-${i}.txt`);
-      writeFileSync(materialPath, material.content);
-    }
-
-    // Create initial version
+    const createdAt = new Date().toISOString();
+    const constraints = args.constraints || { maxRoles: 12, maxRounds: 6, maxTokens: 8000 };
     const version = {
       version: 1,
       name: args.name,
       description: args.description || '',
       materials: args.materials,
-      constraints: args.constraints,
-      createdAt: new Date().toISOString(),
+      constraints,
+      createdAt,
       sha256: sha256(JSON.stringify({ name: args.name, materials: args.materials })),
     };
+    const project = {
+      id: projectId,
+      name: args.name,
+      description: args.description || '',
+      materials: args.materials,
+      constraints,
+      versions: [{ version: 1, sha256: version.sha256, createdAt }],
+      currentVersion: 1,
+      createdAt,
+      updatedAt: createdAt,
+    };
+
+    writeFileSync(join(projectPath, 'project.json'), JSON.stringify(project, null, 2));
+
+    for (const [i, material] of args.materials.entries()) {
+      const materialPath = join(projectPath, 'materials', `material-${i}.txt`);
+      writeFileSync(materialPath, material.content);
+    }
+
     writeFileSync(join(projectPath, 'versions', 'v1.json'), JSON.stringify(version, null, 2));
 
     // Update work queue

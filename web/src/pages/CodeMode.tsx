@@ -1,48 +1,38 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import TopBar from '../TopBar';
+
+const SAMPLE = `const queue = await blather.tools.readWorkQueue({});
+return { state: queue.state };`;
+
+type Tab = 'editor' | 'history' | 'tools';
 
 export default function CodeMode() {
-  const [code, setCode] = useState(`// BLATHER Code Mode Example
-// Execute multiple operations in one sandboxed call
-
-const project = await blather.tools.project.createProject({
-  name: "Test Project",
-  description: "Created via Code Mode",
-  materials: [{ type: "text", content: "Initial requirements", source: "user" }],
-  constraints: { maxRoles: 8, maxRounds: 4, maxTokens: 6000 }
-});
-
-console.log("Created project:", project.projectId);
-
-const queue = await blather.tools.readWorkQueue({});
-console.log("Queue state:", queue.state);
-
-const wsjf = await blather.tools.calculateWsjf({
-  userBusinessValue: 8,
-  timeCriticality: 7,
-  riskReduction: 6,
-  jobSize: 3
-});
-console.log("WSJF:", wsjf);
-
-const report = await blather.tools.formatHtmlReport({
-  title: "Code Mode Test Report",
-  subtitle: "Generated via BLATHER Code Mode",
-  sections: [
-    { heading: "Project Created", content: \`Project ID: \${project.projectId}\` },
-    { heading: "WSJF Score", content: \`WSJF: \${wsjf.wsjf}\` },
-    { heading: "Queue Status", content: \`State: \${queue.state}\` }
-  ]
-});
-
-return { project, wsjf, report: report.html.length };`);
+  const [tab, setTab] = useState<Tab>('editor');
+  const [code, setCode] = useState(SAMPLE);
   const [output, setOutput] = useState('');
   const [running, setRunning] = useState(false);
-  const [history, setHistory] = useState<Array<{ code: string; output: string; timestamp: string }>>([]);
-  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const [history, setHistory] = useState<Array<{ output: string; timestamp: string }>>([]);
 
-  const handleRun = async () => {
+  useEffect(() => {
+    document.title = 'BLATHER — инженер';
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+        event.preventDefault();
+        void run();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const run = async () => {
     setRunning(true);
-    setOutput('Running...');
+    setOutput('Выполняется…');
+    setTab('editor');
     try {
       const response = await fetch('/api/codemode/execute', {
         method: 'POST',
@@ -50,111 +40,67 @@ return { project, wsjf, report: report.html.length };`);
         body: JSON.stringify({ code }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Code Mode failed');
+      if (!response.ok) throw new Error(result.error || 'Код не выполнился');
       const formatted = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
       setOutput(formatted);
-      setHistory([{ code, output: formatted, timestamp: new Date().toLocaleTimeString() }, ...history.slice(0, 9)]);
-    } catch (e: any) {
-      setOutput(`Error: ${e.message}`);
+      setHistory((items) => [{ output: formatted, timestamp: new Date().toLocaleTimeString() }, ...items].slice(0, 10));
+    } catch (error) {
+      setOutput(error instanceof Error ? error.message : 'Код не выполнился');
     } finally {
       setRunning(false);
     }
   };
 
-  useEffect(() => {
-    if (editorRef.current) {
-      editorRef.current.style.height = '300px';
-    }
-  }, []);
-
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Code Mode</h1>
-          <p className="page-subtitle">Execute TypeScript with access to all BLATHER tools in one call</p>
+    <div className="app">
+      <TopBar />
+      <main className="stage stage-wide">
+        <p className="kicker"><Link to="/" className="quiet-link">К делу</Link></p>
+        <h1>Инженерная консоль</h1>
+        <p className="lede">Это не окно клиента. Код выполняется на этой машине. Пример не создаёт тестовый проект.</p>
+        <div className="tabs" role="tablist">
+          <button type="button" className={tab === 'editor' ? 'tab active' : 'tab'} onClick={() => setTab('editor')}>Редактор</button>
+          <button type="button" className={tab === 'history' ? 'tab active' : 'tab'} onClick={() => setTab('history')}>История</button>
+          <button type="button" className={tab === 'tools' ? 'tab active' : 'tab'} onClick={() => setTab('tools')}>Инструменты</button>
         </div>
-        <button className="btn btn-primary" onClick={handleRun} disabled={running}>
-          {running ? 'Running...' : '▶ Execute'}
-        </button>
-      </div>
-
-      <div className="tab-bar">
-        <button className="tab active">Editor</button>
-        <button className="tab">History</button>
-        <button className="tab">Tools Reference</button>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-            <strong>Editor</strong>
-            <span className="mono" style={{ color: 'var(--text-secondary)' }}>{code.split('\n').length} lines</span>
-          </div>
-          <textarea
-            ref={editorRef}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="mono"
-            style={{
-              flex: 1,
-              minHeight: 300,
-              resize: 'vertical',
-              fontSize: '13px',
-              lineHeight: '1.6',
-              padding: 12,
-              background: 'var(--bg-primary)',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--text-primary)',
-              fontFamily: 'var(--font-mono)',
-            }}
-            spellCheck={false}
-          />
-        </div>
-
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-            <strong>Output</strong>
-            <button className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setOutput('')}>
-              Clear
-            </button>
-          </div>
-          <pre className="mono" style={{
-            flex: 1,
-            minHeight: 300,
-            overflow: 'auto',
-            background: 'var(--bg-primary)',
-            padding: 12,
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--border-color)',
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word',
-          }}>
-            {output || '// Output will appear here...'}
-          </pre>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 24 }}>
-        <h3 style={{ marginBottom: 16 }}>Available Tools in Code Mode</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 12 }}>
-          {[
-            { category: 'MCP Servers', tools: ['project.*', 'world.*', 'memory.*', 'cabinet.*', 'brand.*'] },
-            { category: 'MCP Clients', tools: ['neo4j.*', 'graphiti.*'] },
-            { category: 'Local Tools', tools: ['calculateWsjf', 'selectNextRow', 'readWorkQueue', 'writeWorkQueue', 'readObsidianFile', 'writeObsidianFile', 'appendObsidianLog', 'formatHtmlReport', 'publishHtml', 'createSha256'] },
-          ].map(({ category, tools }) => (
-            <div key={category} style={{ padding: 12, background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-sm)' }}>
-              <div style={{ fontWeight: 600, marginBottom: 8, color: 'var(--accent-primary)' }}>{category}</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {tools.map(t => (
-                  <span key={t} className="mono" style={{ background: 'var(--bg-primary)', padding: '2px 8px', borderRadius: '4px', fontSize: 12, border: '1px solid var(--border-color)' }}>{t}</span>
-                ))}
+        {tab === 'editor' && (
+          <>
+            <div className="actions" style={{ marginBottom: 12 }}>
+              <button type="button" className="primary" onClick={run} disabled={running}>{running ? 'Выполняется…' : 'Выполнить'}</button>
+            </div>
+            <div className="split">
+              <div className="pane">
+                <label htmlFor="code">Код</label>
+                <textarea id="code" className="editor" value={code} onChange={(event) => setCode(event.target.value)} spellCheck={false} />
+              </div>
+              <div className="pane">
+                <p className="kicker">Ответ</p>
+                <pre className="output">{output || 'Ответ появится здесь.'}</pre>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
+          </>
+        )}
+        {tab === 'history' && (
+          history.length === 0 ? <p className="note">Запусков ещё не было.</p> : history.map((item) => (
+            <article className="reply" key={`${item.timestamp}-${item.output.slice(0, 24)}`}>
+              <span className="role">{item.timestamp}</span>
+              <pre className="output">{item.output}</pre>
+            </article>
+          ))
+        )}
+        {tab === 'tools' && (
+          <div className="tool-grid">
+            <div className="tool-card">
+              <strong>Местные</strong>
+              <p className="note">readWorkQueue, writeWorkQueue, calculateWsjf, formatHtmlReport</p>
+            </div>
+            <div className="tool-card">
+              <strong>Выключены</strong>
+              <p className="note">Neo4j и Graphiti на этом экране не предлагаются. Память клиента — файл дела.</p>
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

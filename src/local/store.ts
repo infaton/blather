@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { writeCaseFolder } from './cases';
 
 export interface LocalProject {
   id: string;
@@ -136,7 +137,7 @@ export function initProject(root = process.cwd()): string[] {
   return created;
 }
 
-export function createProject(name: string, description: string, root = process.cwd()): LocalProject {
+export function createProject(name: string, description: string, root = process.cwd(), material = ''): LocalProject {
   const trimmed = name.trim();
   if (!trimmed) throw new Error('Project name is required');
   const state = loadState(root);
@@ -148,13 +149,14 @@ export function createProject(name: string, description: string, root = process.
     name: trimmed,
     description: description.trim(),
     status: 'Planning',
-    versions: 0,
+    versions: 1,
     createdAt: today(),
     updatedAt: today(),
   };
   state.projects.push(project);
   remember(state, 'project', `Created project "${project.name}"`);
   saveState(state, root);
+  writeCaseFolder(project, material || description, root);
   return project;
 }
 

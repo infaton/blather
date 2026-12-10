@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { createEventBus, getEventBus, EventBus, LocalEventStore } from '../src/local/event-bus.js';
 import { createEvent, BaseEvent } from '../src/local/events.js';
 import { resetSubscriptionRegistry } from '../src/local/subscriptions.js';
@@ -10,14 +10,9 @@ describe('EventBus Core', () => {
   let eventStore: any;
 
   beforeEach(async () => {
-    vi.resetModules();
     const { createEventBus: createBus } = await import('../src/local/event-bus.js');
     const bus = createBus();
     eventBus = bus;
-  });
-
-  afterEach(() => {
-    vi.resetModules();
   });
 
   describe('EventBus Basic Operations', () => {
